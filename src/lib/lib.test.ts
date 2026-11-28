@@ -3,6 +3,8 @@ import {cardName, cardSymbol, parseCard, RANKS, SUITS} from './cards';
 import {FULL_RANGE, isFullRange, neighbourhood, parseInteger, parsePosition, POSITIONS, positionsIn, type Range} from './positions';
 import {cyclic, DEFAULT_STACK, defineStack, findStack, listed, STACKS} from './stacks';
 import {buildChoices, shuffle} from './random';
+import {formatDuration} from './format';
+import {readJson} from './json';
 
 describe('cards', () => {
   it.each([
@@ -131,5 +133,21 @@ describe('random', () => {
     expect(small).toEqual(expect.arrayContaining([1, 2, 3]));
     const enough = buildChoices({answer: 2, preferred: [9], pool: [1, 2, 3, 4, 5], fallback: POSITIONS});
     expect(enough.every((c) => c <= 5)).toBe(true);
+  });
+});
+
+describe('format and storage helpers', () => {
+  it('formats durations', () => {
+    expect(formatDuration(0)).toBe('0.0 s');
+    expect(formatDuration(12_345)).toBe('12.3 s');
+    expect(formatDuration(59_999)).toBe('59.9 s');
+    expect(formatDuration(65_200)).toBe('1:05.2');
+    expect(formatDuration(-5)).toBe('0.0 s');
+  });
+
+  it('reads stored JSON leniently', () => {
+    expect(readJson('{"a":1}')).toEqual({a: 1});
+    expect(readJson('nope')).toBeUndefined();
+    expect(readJson(null)).toBeUndefined();
   });
 });

@@ -14,7 +14,8 @@ styled after the Mnemonica pages on [motlin.com](https://github.com/motlin/motli
 | **Grid** (not in the menu, open `play?mode=grid`) | Four neighbouring cards of the stack, one greyed out at a random place | The missing card |
 | **Next Card** | A random card and a greyed-out card after it (no positions shown) | The card that follows |
 | **Distance** | A card, an arrow labelled with a count (+2 to +10) and a greyed-out card | The card that many places further on |
-| **Survival** | The first card of the deck, then each next one in order (moves on by itself) | The next card, until the first mistake |
+| **Survival** | The first card of the range, then each next one in order (moves on by itself) | The next card, until the first mistake |
+| **Speed Run** | The same, against a stopwatch; each mistake adds 5 seconds | Every next card as fast as possible; the best time is kept per deck, range and answer style |
 | **Position Grid** ("Grid" in the top bar) | All 52 positions face down in the 4 × 13 grid | Click to flip any card (study mode) |
 
 Every quiz mode can be played with either answer style, chosen in the settings:
@@ -67,9 +68,11 @@ src/
     random.ts     shuffling and multiple-choice generation
   game/
     modes.ts      game modes (plain data), answer kinds, makeQuestion
-    quiz.ts       round state (reducer, incl. timeouts and survival) and the useQuiz hook
+    quiz.ts       round state (reducer: answers with timing, timeouts, pace rules) and the useQuiz hook
+    records.ts    personal best times of stopwatch modes
     settings.ts   settings declared once (default + validator); useSettings.ts stores them
-    useCountdown.ts  per-question timer
+    useStored.ts  localStorage-backed JSON shared across components (settings, records)
+    useCountdown.ts, useNow.ts  per-question timer and stopwatch clock
   components/
     Cards/        PlayingCard, NumberCard, HiddenCard, FlipCard, CardGrid
     Prompt/       the visual cue for a question
@@ -90,8 +93,9 @@ Extending it:
   picker, all modes and the tests pick it up automatically.
 - **New quiz mode:** add one entry to `MODES` in `src/game/modes.ts`. A mode is plain data: which
   positions it asks, what it shows alongside (`context`), its question, explanation and plausible
-  wrong answers. Survival, for example, is Next Card plus `survival: true`; Distance reuses the same
-  prompt with a count on the arrow.
+  wrong answers. Its `pace` combines rules: in stack order, auto-advance, sudden death, stopwatch.
+  Survival and Speed Run are Next Card with a different pace; Distance reuses the same prompt
+  with a count on the arrow.
 - **New setting:** add one line to `FIELDS` in `src/game/settings.ts`.
 
 ## Credits

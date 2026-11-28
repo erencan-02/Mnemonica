@@ -40,7 +40,7 @@ export const ANSWERS: Record<AnswerKind, AnswerSpec> = {
   },
 };
 
-export type ModeId = 'number-to-card' | 'card-to-number' | 'grid' | 'next-card' | 'distance' | 'survival';
+export type ModeId = 'number-to-card' | 'card-to-number' | 'grid' | 'next-card' | 'distance' | 'survival' | 'speed-run';
 
 /**
  * How a question is shown:
@@ -50,6 +50,18 @@ export type ModeId = 'number-to-card' | 'card-to-number' | 'grid' | 'next-card' 
  * - `ahead`: the `context` card, an arrow (labelled +n when more than one place ahead), and a greyed-out card
  */
 export type PromptKind = 'position' | 'card' | 'window' | 'ahead';
+
+/** How a round runs. By default: shuffled, each answer confirmed with "Next", played to the end, untimed. */
+export interface Pace {
+  /** Ask in stack order (from the first card of the range) instead of shuffled. */
+  inOrder?: boolean;
+  /** Move on as soon as an answer is given. */
+  autoAdvance?: boolean;
+  /** End the round at the first mistake or timeout. */
+  suddenDeath?: boolean;
+  /** Time the whole round (mistakes add a penalty) and keep the best time. */
+  stopwatch?: boolean;
+}
 
 /** What identifies a question: the position asked for, and the positions shown alongside it. */
 export interface Facts {
@@ -69,8 +81,7 @@ export interface GameMode {
   explain: (facts: Facts, stack: Stack) => string;
   /** Never show stack positions (the mode is about card order only). */
   hidePositions?: boolean;
-  /** Ask in stack order instead of shuffled, and end the round at the first mistake or timeout. */
-  survival?: boolean;
+  pace?: Pace;
   /** Left out of the home page menu (still playable through its /play link). */
   unlisted?: boolean;
   /** Positions asked when practising the range. Defaults to all of them. */
@@ -100,7 +111,7 @@ export const distanceOf = ({target, context}: Facts) => target - context[0];
 /** Longest count asked in the Distance mode. */
 const MAX_DISTANCE = 10;
 
-/** Also the base of Survival, which differs only in order and ending. */
+/** Also the base of Survival and Speed Run, which differ only in pace. */
 const NEXT_CARD: GameMode = {
   id: 'next-card',
   title: 'Next Card',
@@ -178,7 +189,14 @@ export const MODES: readonly GameMode[] = [
     id: 'survival',
     title: 'Survival',
     description: 'Start at the first card and name every next card. One mistake and the game is over.',
-    survival: true,
+    pace: {inOrder: true, autoAdvance: true, suddenDeath: true},
+  },
+  {
+    ...NEXT_CARD,
+    id: 'speed-run',
+    title: 'Speed Run',
+    description: 'Name every card in order, as fast as you can. Each mistake adds 5 seconds.',
+    pace: {inOrder: true, autoAdvance: true, stopwatch: true},
   },
 ];
 
@@ -195,10 +213,10 @@ export interface Question extends Facts {
   choices: number[];
 }
 
-/** All questions of a round: shuffled, or in stack order for survival. */
+/** All questions of a round: shuffled, or in stack order (see `Pace.inOrder`). */
 export function buildQuestions(mode: GameMode, round: Round, random: () => number = Math.random): Question[] {
   const targets = questionTargets(mode, round.range);
-  return (mode.survival ? targets : shuffle(targets, random)).map((target) => makeQuestion(mode, target, round, random));
+  return (mode.pace?.inOrder ? targets : shuffle(targets, random)).map((target) => makeQuestion(mode, target, round, random));
 }
 
 /**
