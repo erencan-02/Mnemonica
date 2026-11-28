@@ -311,7 +311,15 @@ export default function Quiz({mode, style, round, timeLimit}: QuizProps) {
         <HintBar card={round.stack.cardAt(question.target)} used={quiz.hints} onHint={quiz.hint} />
       )}
       {/* Keyed by question so typed text and hints reset. */}
-      <Answer key={quiz.index} mode={mode} question={question} range={round.range} result={result} onAnswer={quiz.answer} />
+      <Answer
+        key={quiz.index}
+        mode={mode}
+        question={question}
+        range={round.range}
+        result={result}
+        onAnswer={quiz.answer}
+        onNext={quiz.next}
+      />
 
       <div className={styles.feedback}>
         {result ? (

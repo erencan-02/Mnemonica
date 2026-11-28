@@ -7,6 +7,7 @@ import {cardSymbol} from '@site/src/lib/cards';
 import {TIMER_RANGE} from '@site/src/game/settings';
 import {INPUT_STYLES, isInputStyle} from '@site/src/game/modes';
 import {useSettings} from '@site/src/game/useSettings';
+import {useCanListen} from '@site/src/game/useCanListen';
 import {CardGrid, PlayingCard} from '@site/src/components/Cards';
 import {playCue} from '@site/src/lib/cues';
 import styles from './styles.module.css';
@@ -126,6 +127,7 @@ function NumberSetting({
 /** The settings themselves. Changes are saved immediately. */
 function SettingsForm() {
   const {settings, stack, range, update} = useSettings();
+  const canListen = useCanListen();
 
   return (
     <>
@@ -143,9 +145,13 @@ function SettingsForm() {
 
       <SelectSetting
         title="Answer style"
-        description="Type the card or number, or pick one of four cards."
+        description={
+          settings.answerStyle === 'voice'
+            ? "Questions are read aloud and you answer out loud. Uses the browser's speech recognition (Chrome sends the audio to Google)."
+            : 'Type the card or number, pick one of four cards, or (where the browser supports it) answer out loud.'
+        }
         value={settings.answerStyle}
-        options={INPUT_STYLES}
+        options={INPUT_STYLES.filter((style) => style.id !== 'voice' || canListen || settings.answerStyle === 'voice')}
         onChange={(id) => isInputStyle(id) && update({answerStyle: id})}
       />
 

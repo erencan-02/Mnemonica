@@ -2,6 +2,7 @@ import {GRID_COLUMNS, neighbourhood, parsePosition, POSITIONS, positionsIn, type
 import type {Stack} from '@site/src/lib/stacks';
 import {buildChoices, shuffle} from '@site/src/lib/random';
 import {cardSymbol, parseCard, rankName} from '@site/src/lib/cards';
+import {parseSpokenCard, parseSpokenNumber} from '@site/src/lib/speech';
 
 /**
  * Every question and every answer is expressed as stack positions (1..52): an answer is the list of
@@ -12,8 +13,12 @@ import {cardSymbol, parseCard, rankName} from '@site/src/lib/cards';
 export type AnswerKind = 'card' | 'position' | 'selection';
 
 export interface AnswerSpec {
-  /** Typed (or spoken) text to a position, or null if it is not a valid answer. */
+  /** Typed text to a position, or null if it is not a valid answer. */
   parse: (input: string, stack: Stack) => number | null;
+  /** Spoken text (a speech recognition transcript) to a position, or null. */
+  hear: (transcript: string, stack: Stack) => number | null;
+  /** What to say, as an example of a spoken answer. */
+  sayLike: string;
   /** Given positions as text in this kind: "Q♥", "11", "11, 13 and 46". */
   format: (given: readonly number[], stack: Stack) => string;
   label: string;
@@ -34,6 +39,11 @@ export const ANSWERS: Record<AnswerKind, AnswerSpec> = {
       return card ? stack.positionOf(card) : null;
     },
     format: (given, stack) => given.map((position) => cardSymbol(stack.cardAt(position))).join(', '),
+    hear: (transcript, stack) => {
+      const card = parseSpokenCard(transcript);
+      return card ? stack.positionOf(card) : null;
+    },
+    sayLike: '"Queen of hearts"',
     label: 'Card',
     placeholder: 'e.g. QH, 4s, 10D',
     invalidHint: 'Type a card code like QH, 4S or 10D.',
@@ -41,14 +51,18 @@ export const ANSWERS: Record<AnswerKind, AnswerSpec> = {
   position: {
     parse: (input) => parsePosition(input),
     format: (given) => listPositions(given),
+    hear: (transcript) => parseSpokenNumber(transcript),
+    sayLike: '"Eleven"',
     label: 'Position',
     placeholder: '1 – 52',
     invalidHint: 'Type a number from 1 to 52.',
   },
   selection: {
-    // Selections are made by tapping, not typed.
+    // Selections are made by tapping, not typed or spoken.
     parse: () => null,
     format: (given) => listPositions(given),
+    hear: () => null,
+    sayLike: '',
     label: 'Positions',
     placeholder: '',
     invalidHint: '',
@@ -379,11 +393,12 @@ export const MENU_MODES = MODES.filter((mode) => !mode.unlisted);
 
 export const findMode = (id: string | null | undefined) => MODES.find((mode) => mode.id === id);
 
-export type InputStyle = 'type' | 'choice';
+export type InputStyle = 'type' | 'choice' | 'voice';
 
 export const INPUT_STYLES: readonly {id: InputStyle; label: string}[] = [
   {id: 'type', label: 'Type answer'},
   {id: 'choice', label: 'Multiple choice'},
+  {id: 'voice', label: 'Voice'},
 ];
 
 export const isInputStyle = (value: unknown): value is InputStyle => INPUT_STYLES.some((style) => style.id === value);
