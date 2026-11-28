@@ -10,6 +10,26 @@ import styles from './styles.module.css';
 
 const countCorrect = (results: Result[]) => results.filter((result) => result.correct).length;
 
+/** One dot per question: green correct, red wrong, grey unanswered; the current one is outlined. */
+function ProgressDots({total, index, results}: {total: number; index: number; results: Result[]}) {
+  return (
+    <ol className={styles.dots} aria-label="Progress">
+      {Array.from({length: total}, (_, i) => {
+        const result = results[i];
+        const state = result ? (result.correct ? 'correct' : 'wrong') : 'unanswered';
+        return (
+          <li
+            key={i}
+            className={clsx(styles.dot, result && (result.correct ? styles.correct : styles.wrong), i === index && styles.current)}
+            title={`Question ${i + 1}: ${state}`}
+            aria-current={i === index ? 'step' : undefined}
+          />
+        );
+      })}
+    </ol>
+  );
+}
+
 function Feedback({mode, result, onNext}: {mode: GameMode; result: Result; onNext: () => void}) {
   return (
     <>
@@ -68,7 +88,7 @@ export default function Quiz({mode, style, limit}: {mode: GameMode; style: Input
         </span>
         <span>{countCorrect(quiz.results)} correct</span>
       </div>
-      <progress className={styles.progress} value={quiz.index} max={quiz.total} />
+      <ProgressDots total={quiz.total} index={quiz.index} results={quiz.results} />
 
       <Prompt mode={mode} question={question} revealed={!!quiz.result} />
       <p className={styles.question}>{mode.question(question.target)}</p>

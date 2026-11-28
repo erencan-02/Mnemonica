@@ -17,12 +17,38 @@
   color: var(--ifm-color-emphasis-700);
 }
 
-.progress {
-  width: 100%;
+.dots {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 5px;
   max-width: 400px;
-  height: 6px;
-  margin-top: -0.75rem;
-  accent-color: var(--ifm-color-primary);
+  margin: -0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dot {
+  width: 10px;
+  height: 10px;
+  margin: 0;
+  border-radius: 50%;
+  border: 1px solid var(--ifm-color-emphasis-400);
+  background: var(--ifm-color-emphasis-200);
+}
+
+.dot.correct {
+  border-color: var(--ifm-color-success-dark);
+  background: var(--ifm-color-success);
+}
+
+.dot.wrong {
+  border-color: var(--ifm-color-danger-dark);
+  background: var(--ifm-color-danger);
+}
+
+.dot.current {
+  border: 2px solid var(--ifm-font-color-base);
 }
 
 .question {

@@ -1,5 +1,6 @@
 .choices {
-  --card-width: min(120px, 38vw);
+  /* Four cards in a row must fit next to their padding, borders and gaps. */
+  --card-width: min(120px, calc((100vw - 10rem) / 4));
   display: grid;
   grid-template-columns: repeat(4, auto);
   justify-content: center;
@@ -8,6 +9,7 @@
 
 @media (max-width: 600px) {
   .choices {
+    --card-width: min(120px, 38vw);
     grid-template-columns: repeat(2, auto);
   }
 }
