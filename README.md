@@ -22,7 +22,9 @@ Every quiz mode can be played with either answer style, chosen in the settings:
 
 - **Multiple choice** (default): pick one of four cards drawn as cards (keys `1`–`4`, `Enter` for next).
   Wrong options are chosen to be plausible: neighbouring cards in the stack, the other three
-  cards of the same rank, or cards just outside the grid neighbourhood.
+  cards of the same rank, or cards just outside the grid neighbourhood. In the chain modes (Survival,
+  Speed Run) the next question's answer is never offered as a wrong option, and a card offered in two
+  questions in a row keeps its place.
 - **Type answer**: type a card code or a number. Card codes are lenient: `QH`, `qh`, `Q♥`, `10S`, `TS`, `1D`/`AD` all work.
 
 A round asks every position in random order (Survival: in stack order) and ends with a review of

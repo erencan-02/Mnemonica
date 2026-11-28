@@ -54,7 +54,8 @@ export type PromptKind = 'position' | 'card' | 'window' | 'ahead';
 /** How a round runs. By default: shuffled, each answer confirmed with "Next", played to the end, untimed. */
 export interface Pace {
   /**
-   * Ask in stack order (from the first card of the range) instead of shuffled. Choices that were
+   * Ask in stack order (from the first card of the range) instead of shuffled, as a chain: a
+   * question never offers the next question's answer as a wrong option, and choices that were
    * already offered in the previous question keep their places (see `keepChoicesInPlace`).
    */
   inOrder?: boolean;
@@ -236,26 +237,34 @@ export function keepChoicesInPlace(questions: readonly Question[]): Question[] {
   return kept;
 }
 
-/** All questions of a round: shuffled, or in stack order with steady choice slots (see `Pace.inOrder`). */
+/** All questions of a round: shuffled, or a chain in stack order (see `Pace.inOrder`). */
 export function buildQuestions(mode: GameMode, round: Round, random: () => number = Math.random): Question[] {
-  if (!mode.pace?.inOrder) {
-    return shuffle(questionTargets(mode, round.range), random).map((target) => makeQuestion(mode, target, round, random));
-  }
-  return keepChoicesInPlace(questionTargets(mode, round.range).map((target) => makeQuestion(mode, target, round, random)));
+  const targets = questionTargets(mode, round.range);
+  if (!mode.pace?.inOrder) return shuffle(targets, random).map((target) => makeQuestion(mode, target, round, random));
+  // A chain: the next question's answer is never offered as a wrong option now.
+  const chain = targets.map((target, i) => makeQuestion(mode, target, round, random, targets.slice(i + 1, i + 2)));
+  return keepChoicesInPlace(chain);
 }
 
 /**
  * Builds the question for `target` when practising the round's range. Wrong choices come from
  * that range too, and from beyond it only when the range is too small to fill four choices.
+ * They are never cards shown in the prompt, nor any of the `avoid` positions.
  */
-export function makeQuestion(mode: GameMode, target: number, {stack, range}: Round, random: () => number = Math.random): Question {
+export function makeQuestion(
+  mode: GameMode,
+  target: number,
+  {stack, range}: Round,
+  random: () => number = Math.random,
+  avoid: readonly number[] = [],
+): Question {
   const context = mode.context?.(target, range, random) ?? [];
   const choices = buildChoices({
     answer: target,
     preferred: mode.distractors({target, context}, stack),
     pool: positionsIn(range),
     fallback: POSITIONS,
-    exclude: context,
+    exclude: [...context, ...avoid],
     random,
   });
   return {target, context, choices};
