@@ -1,0 +1,72 @@
+.flashcards {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+}
+
+.counter {
+  margin: 0;
+  font-weight: bold;
+  color: var(--ifm-color-emphasis-700);
+}
+
+/* The area the card is dragged across; keeps the page from scrolling sideways while it flies off. */
+.table {
+  --card-width: min(240px, 60vw);
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  overflow: hidden;
+  padding: 1rem 0;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.card {
+  transform: translateX(var(--offset, 0)) rotate(var(--tilt, 0deg));
+  transition: transform 0.25s ease-out, opacity 0.25s ease-out;
+  animation: arrive 0.25s ease-out;
+}
+
+/* While dragging, the card follows the finger without delay. */
+.card.dragging {
+  transition: none;
+}
+
+.card.leaving {
+  opacity: 0;
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+
+.controls {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.controls .button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.hint {
+  margin: 0;
+  max-width: 28rem;
+  font-size: 0.85rem;
+  text-align: center;
+  color: var(--ifm-color-emphasis-700);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    transition-duration: 0.01s;
+    animation: none;
+  }
+}

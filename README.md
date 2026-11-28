@@ -37,6 +37,12 @@ A round asks every position in random order (Survival: in stack order) and ends 
 the cards you missed. One dot per question shows your progress. The **Stack** page shows the full
 4 × 13 grid for study.
 
+## Flip
+
+**Flip** in the top bar shows the cards of your range one at a time. Tap the card (or press Space, ↑
+or ↓) to turn it over; swipe it away on a phone, or use ← and → (or the buttons) on a computer, to
+move to the next or previous position, wrapping around at the ends.
+
 ## Statistics
 
 Every answer, in every mode, is counted per deck and position: how often, how often right, and how
@@ -105,7 +111,8 @@ src/
     Answer/       TypedAnswer and ChoiceAnswer (same props, swappable)
     Quiz/         round UI: progress dots, timer, feedback, summary
     Settings/     navbar gear + settings dialog (reusable select, toggle and number controls)
-  pages/          index (mode picker), play, position-grid, stack, statistics
+    Flashcards/   the Flip page's card deck: swipe (react-swipeable), keys, fly-off animation
+  pages/          index (mode picker), play, position-grid, stack, statistics, flip
   theme/          swizzled NavbarItem/ComponentTypes registering the `custom-settings` navbar item
 ```
 
