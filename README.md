@@ -29,6 +29,13 @@ A round asks every position in random order (Survival: in stack order) and ends 
 the cards you missed. One dot per question shows your progress. The **Stack** page shows the full
 4 × 13 grid for study.
 
+## Statistics
+
+Every answer, in every mode, is counted per deck and position: how often, how often right, and how
+long it took. **Statistics** in the top bar shows the totals, your weakest cards and a 4 × 13 heat
+map from red (0 % right) to green (100 %), with each position's accuracy and average answer time.
+Everything stays in your browser; each deck's statistics can be reset.
+
 ## Settings
 
 The gear in the top bar opens the settings, saved in the browser. Changing a setting during a game
@@ -74,8 +81,9 @@ src/
     modes.ts      game modes (plain data), answer kinds, makeQuestion
     quiz.ts       round state (reducer: answers with timing, timeouts, pace rules) and the useQuiz hook
     records.ts    personal best times of stopwatch modes
+    stats.ts      answer tallies per deck and position, heat colours, weakest cards
     settings.ts   settings declared once (default + validator); useSettings.ts stores them
-    useStored.ts  localStorage-backed JSON shared across components (settings, records)
+    useStored.ts  localStorage-backed JSON shared across components (settings, records, statistics)
     useCountdown.ts, useNow.ts  per-question timer and stopwatch clock
   components/
     Cards/        PlayingCard, NumberCard, HiddenCard, FlipCard, CardGrid
@@ -83,7 +91,7 @@ src/
     Answer/       TypedAnswer and ChoiceAnswer (same props, swappable)
     Quiz/         round UI: progress dots, timer, feedback, summary
     Settings/     navbar gear + settings dialog (reusable select, toggle and number controls)
-  pages/          index (mode picker), play, position-grid, stack
+  pages/          index (mode picker), play, position-grid, stack, statistics
   theme/          swizzled NavbarItem/ComponentTypes registering the `custom-settings` navbar item
 ```
 

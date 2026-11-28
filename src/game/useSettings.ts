@@ -4,7 +4,7 @@ import {useStoredJson} from './useStored';
 
 /** Settings shared by every component on the page (and across tabs), backed by localStorage. */
 export function useSettings() {
-  const [settings, save] = useStoredJson(SETTINGS_STORAGE_KEY, parseSettings);
+  const [settings, change] = useStoredJson(SETTINGS_STORAGE_KEY, parseSettings);
 
   // Derived values keep their identity until the stored settings change (the quiz depends on them).
   const derived = useMemo(
@@ -12,7 +12,7 @@ export function useSettings() {
     [settings],
   );
 
-  return {...derived, update: (patch: Partial<Settings>) => save({...settings, ...patch})};
+  return {...derived, update: (patch: Partial<Settings>) => change((current) => ({...current, ...patch}))};
 }
 
 /** The memorized deck chosen in the settings. */
