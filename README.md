@@ -17,6 +17,7 @@ styled after the Mnemonica pages on [motlin.com](https://github.com/motlin/motli
 | **Survival** | The first card of the range, then each next one in order (moves on by itself) | The next card, until the first mistake |
 | **Speed Run** | The same, against a stopwatch; each mistake adds 5 seconds | Every next card as fast as possible; the best time is kept per deck, range and answer style |
 | **Find All Four** | The four cards of a rank, face up in suit order | Tap their positions in the numbered grid of your range |
+| **Spot the Error** | Eight consecutive positions face up, two of the cards swapped | Tap both misplaced cards |
 | **Position Grid** ("Grid" in the top bar) | All 52 positions face down in the 4 × 13 grid | Click to flip any card (study mode) |
 
 Every quiz mode can be played with either answer style, chosen in the settings:

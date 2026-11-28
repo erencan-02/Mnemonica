@@ -3,10 +3,11 @@ import clsx from 'clsx';
 import Layout from '@theme/Layout';
 import Heading from '@theme/Heading';
 import Link from '@docusaurus/Link';
-import {makeQuestion, MENU_MODES, playUrl, questionTargets, type GameMode} from '@site/src/game/modes';
-import {FULL_RANGE} from '@site/src/lib/positions';
+import {displayedAt, makeQuestion, MENU_MODES, playUrl, questionTargets, type GameMode} from '@site/src/game/modes';
+import {FULL_RANGE, GRID_COLUMNS} from '@site/src/lib/positions';
 import {DEFAULT_STACK} from '@site/src/lib/stacks';
 import Prompt from '@site/src/components/Prompt';
+import {CardGrid, LabeledCard} from '@site/src/components/Cards';
 import styles from './page.module.css';
 
 /** The position every preview is built around (Q♥ in Mnemonica). */
@@ -26,12 +27,28 @@ const MENU_GRID = {
   '--rows-tall': Math.ceil(MENU_MODES.length / 2),
 } as CSSProperties;
 
+/** What a mode's questions look like: its prompt, or for modes that show their cards in the answer area, a row of them. */
+function Preview({mode}: {mode: GameMode}) {
+  const question = previewQuestion(mode);
+  if (mode.prompt !== 'none') return <Prompt mode={mode} question={question} revealed={false} />;
+  const {context, solution} = question;
+  const first = Math.max(0, Math.min(context.indexOf(solution[0]), context.length - GRID_COLUMNS));
+  return (
+    <div className={styles.previewRow}>
+      <CardGrid
+        positions={context.slice(first, first + GRID_COLUMNS)}
+        renderCard={(position) => <LabeledCard position={displayedAt(mode, position, question)} caption={position} />}
+      />
+    </div>
+  );
+}
+
 function ModeCard({mode}: {mode: GameMode}) {
   return (
     <section className={clsx('card', styles.mode)} title={mode.description}>
       <div className={styles.modeInner}>
         <div className={styles.preview} aria-hidden>
-          <Prompt mode={mode} question={previewQuestion(mode)} revealed={false} />
+          <Preview mode={mode} />
         </div>
         <div className={styles.modeBody}>
           <Heading as="h2" className={styles.modeTitle}>
