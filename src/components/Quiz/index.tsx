@@ -16,7 +16,7 @@ import {useKeyDown} from '@site/src/game/useKeyDown';
 import {useNow} from '@site/src/game/useNow';
 import {useRecords, useStats} from '@site/src/game/useStored';
 import {addResult} from '@site/src/game/stats';
-import {ANSWER_COMPONENTS} from '@site/src/components/Answer';
+import {answerComponent} from '@site/src/components/Answer';
 import {CardGrid} from '@site/src/components/Cards';
 import Prompt from '@site/src/components/Prompt';
 import styles from './styles.module.css';
@@ -95,7 +95,10 @@ function Feedback({
 
 /** The missed questions: labeled cards, or the answered prompts as asked for modes that hide positions. */
 function Review({mode, missed}: {mode: GameMode; missed: Result[]}) {
-  if (!mode.hidePositions) return <CardGrid positions={missed.map((result) => result.target)} />;
+  if (!mode.hidePositions) {
+    const positions = [...new Set(missed.flatMap((result) => result.solution))].sort((a, b) => a - b);
+    return <CardGrid positions={positions} />;
+  }
   return (
     <div className={styles.prompts}>
       {missed.map((result) => (
@@ -284,7 +287,7 @@ export default function Quiz({mode, style, round, timeLimit}: QuizProps) {
     return <Summary mode={mode} style={style} round={round} total={quiz.total} results={quiz.results} onRestart={quiz.restart} />;
   }
 
-  const Answer = ANSWER_COMPONENTS[style];
+  const Answer = answerComponent(mode, style);
   const previous = quiz.results[quiz.index - 1];
   return (
     <div className={styles.quiz}>
@@ -303,19 +306,12 @@ export default function Quiz({mode, style, round, timeLimit}: QuizProps) {
       <ProgressDots total={quiz.total} index={quiz.index} results={quiz.results} />
 
       <Prompt mode={mode} question={question} revealed={!!result} />
-      <p className={clsx(styles.question, hurry && styles.hurry)}>{mode.question(question)}</p>
+      <p className={clsx(styles.question, hurry && styles.hurry)}>{mode.question(question, round.stack)}</p>
       {offersHints(mode) && !result && (
         <HintBar card={round.stack.cardAt(question.target)} used={quiz.hints} onHint={quiz.hint} />
       )}
       {/* Keyed by question so typed text and hints reset. */}
-      <Answer
-        key={quiz.index}
-        kind={mode.answer}
-        choices={question.choices}
-        result={result}
-        revealPositions={mode.revealPositions}
-        onAnswer={quiz.answer}
-      />
+      <Answer key={quiz.index} mode={mode} question={question} range={round.range} result={result} onAnswer={quiz.answer} />
 
       <div className={styles.feedback}>
         {result ? (

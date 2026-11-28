@@ -16,10 +16,10 @@ const PREVIEW_ROUND = {stack: DEFAULT_STACK, range: FULL_RANGE};
 
 /** Fixed (non-random, so it renders the same on server and client) preview question; in-order modes start at the top. */
 const previewQuestion = (mode: GameMode) =>
-  makeQuestion(mode, mode.pace?.inOrder ? questionTargets(mode, FULL_RANGE)[0] : PREVIEW_TARGET, PREVIEW_ROUND, () => 0.5);
+  makeQuestion(mode, mode.pace?.inOrder ? questionTargets(mode, FULL_RANGE, DEFAULT_STACK)[0] : PREVIEW_TARGET, PREVIEW_ROUND, () => 0.5);
 
-/** Rows of the menu grid: 2 columns on tall screens, 2 or 3 on wide ones (see page.module.css). */
-const WIDE_COLUMNS = MENU_MODES.length <= 4 ? 2 : 3;
+/** Columns and rows of the menu grid: 2 columns on tall screens; on wide ones 2, 3 or 4, so two rows suffice (see page.module.css). */
+const WIDE_COLUMNS = Math.min(4, Math.max(2, Math.ceil(MENU_MODES.length / 2)));
 const MENU_GRID = {
   '--cols-wide': WIDE_COLUMNS,
   '--rows-wide': Math.ceil(MENU_MODES.length / WIDE_COLUMNS),
@@ -29,18 +29,20 @@ const MENU_GRID = {
 function ModeCard({mode}: {mode: GameMode}) {
   return (
     <section className={clsx('card', styles.mode)} title={mode.description}>
-      <div className={styles.preview} aria-hidden>
-        <Prompt mode={mode} question={previewQuestion(mode)} revealed={false} />
-      </div>
-      <div className={styles.modeBody}>
-        <Heading as="h2" className={styles.modeTitle}>
-          {mode.title}
-        </Heading>
-        <p>{mode.description}</p>
-        {/* Its stretched click area (see .play) makes the whole card open the mode. */}
-        <Link className={clsx('button button--primary button--sm button--block', styles.play)} to={playUrl(mode.id)}>
-          Play
-        </Link>
+      <div className={styles.modeInner}>
+        <div className={styles.preview} aria-hidden>
+          <Prompt mode={mode} question={previewQuestion(mode)} revealed={false} />
+        </div>
+        <div className={styles.modeBody}>
+          <Heading as="h2" className={styles.modeTitle}>
+            {mode.title}
+          </Heading>
+          <p>{mode.description}</p>
+          {/* Its stretched click area (see .play) makes the whole card open the mode. */}
+          <Link className={clsx('button button--primary button--sm button--block', styles.play)} to={playUrl(mode.id)}>
+            Play
+          </Link>
+        </div>
       </div>
     </section>
   );

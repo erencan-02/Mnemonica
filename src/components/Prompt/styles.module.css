@@ -6,20 +6,24 @@
   gap: 1rem;
 }
 
-/* Surrounding layouts may shrink prompts with --prompt-scale (and the wider grid with --prompt-grid-scale), e.g. previews. */
+/*
+ * Surrounding layouts may size prompts (e.g. previews): --prompt-scale (and --prompt-grid-scale for the
+ * wider grids) shrink the default sizes; --prompt-card-width, --prompt-grid-card-width and
+ * --prompt-arrow-size set them outright, e.g. relative to a container.
+ */
 .single {
-  --card-width: calc(min(150px, 36vw) * var(--prompt-scale, 1));
+  --card-width: var(--prompt-card-width, calc(min(150px, 36vw) * var(--prompt-scale, 1)));
 }
 
 .grid {
-  --card-width: calc(min(120px, 20vw) * var(--prompt-grid-scale, var(--prompt-scale, 1)));
+  --card-width: var(--prompt-grid-card-width, calc(min(120px, 20vw) * var(--prompt-grid-scale, var(--prompt-scale, 1))));
 }
 
 .arrow {
   display: flex;
   flex-direction: column;
   align-items: center;
-  font-size: 2rem;
+  font-size: var(--prompt-arrow-size, 2rem);
   line-height: 1;
   color: var(--ifm-color-emphasis-500);
 }

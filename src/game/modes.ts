@@ -1,24 +1,31 @@
 import {GRID_COLUMNS, neighbourhood, parsePosition, POSITIONS, positionsIn, type Range} from '@site/src/lib/positions';
 import type {Stack} from '@site/src/lib/stacks';
 import {buildChoices, shuffle} from '@site/src/lib/random';
-import {cardSymbol, parseCard} from '@site/src/lib/cards';
+import {cardSymbol, parseCard, rankName} from '@site/src/lib/cards';
 
 /**
- * Every question and every answer is expressed as a stack position (1..52).
- * The answer kind decides how a position is shown and typed: as a card face or as a number.
+ * Every question and every answer is expressed as stack positions (1..52): an answer is the list of
+ * positions given (one, for most modes). The answer kind decides how positions are shown and given:
+ * as a card face, as a number, or by selecting several positions in a grid.
  * Which card sits at a position depends on the memorized deck (`Stack`) being practised.
  */
-export type AnswerKind = 'card' | 'position';
+export type AnswerKind = 'card' | 'position' | 'selection';
 
 export interface AnswerSpec {
-  /** Typed text to position, or null if it is not a valid answer. */
+  /** Typed (or spoken) text to a position, or null if it is not a valid answer. */
   parse: (input: string, stack: Stack) => number | null;
-  /** Position as text in this kind: "Q♥" or "11". */
-  format: (position: number, stack: Stack) => string;
+  /** Given positions as text in this kind: "Q♥", "11", "11, 13 and 46". */
+  format: (given: readonly number[], stack: Stack) => string;
   label: string;
   placeholder: string;
   invalidHint: string;
 }
+
+/** "11", "11 and 13", "11, 13 and 46" */
+export const listPositions = (positions: readonly number[]) => {
+  const sorted = [...positions].sort((a, b) => a - b).map(String);
+  return sorted.length <= 1 ? sorted.join('') : `${sorted.slice(0, -1).join(', ')} and ${sorted.at(-1)}`;
+};
 
 export const ANSWERS: Record<AnswerKind, AnswerSpec> = {
   card: {
@@ -26,21 +33,37 @@ export const ANSWERS: Record<AnswerKind, AnswerSpec> = {
       const card = parseCard(input);
       return card ? stack.positionOf(card) : null;
     },
-    format: (position, stack) => cardSymbol(stack.cardAt(position)),
+    format: (given, stack) => given.map((position) => cardSymbol(stack.cardAt(position))).join(', '),
     label: 'Card',
     placeholder: 'e.g. QH, 4s, 10D',
     invalidHint: 'Type a card code like QH, 4S or 10D.',
   },
   position: {
     parse: (input) => parsePosition(input),
-    format: (position) => String(position),
+    format: (given) => listPositions(given),
     label: 'Position',
     placeholder: '1 – 52',
     invalidHint: 'Type a number from 1 to 52.',
   },
+  selection: {
+    // Selections are made by tapping, not typed.
+    parse: () => null,
+    format: (given) => listPositions(given),
+    label: 'Positions',
+    placeholder: '',
+    invalidHint: '',
+  },
 };
 
-export type ModeId = 'number-to-card' | 'card-to-number' | 'grid' | 'next-card' | 'distance' | 'survival' | 'speed-run';
+export type ModeId =
+  | 'number-to-card'
+  | 'card-to-number'
+  | 'grid'
+  | 'next-card'
+  | 'distance'
+  | 'survival'
+  | 'speed-run'
+  | 'find-four';
 
 /**
  * How a question is shown:
@@ -48,8 +71,10 @@ export type ModeId = 'number-to-card' | 'card-to-number' | 'grid' | 'next-card' 
  * - `card`: the target's card face
  * - `window`: the `context` cards in a row, the target greyed out
  * - `ahead`: the `context` card, an arrow (labelled +n when more than one place ahead), and a greyed-out card
+ * - `set`: the solution's cards face up, in suit order (so their order gives nothing away)
+ * - `none`: nothing apart from the answer area (a selection that shows the cards itself)
  */
-export type PromptKind = 'position' | 'card' | 'window' | 'ahead';
+export type PromptKind = 'position' | 'card' | 'window' | 'ahead' | 'set' | 'none';
 
 /** How a round runs. By default: shuffled, each answer confirmed with "Next", played to the end, untimed. */
 export interface Pace {
@@ -67,11 +92,14 @@ export interface Pace {
   stopwatch?: boolean;
 }
 
-/** What identifies a question: the position asked for, and the positions shown alongside it. */
+/** What identifies a question. */
 export interface Facts {
+  /** The position asked about. */
   target: number;
   /** See `GameMode.context`; empty for modes without one. */
   context: number[];
+  /** The positions a right answer consists of: the target alone, unless `GameMode.solution` says otherwise. */
+  solution: number[];
 }
 
 export interface GameMode {
@@ -80,7 +108,9 @@ export interface GameMode {
   description: string;
   prompt: PromptKind;
   answer: AnswerKind;
-  question: (facts: Facts) => string;
+  /** For `selection` answers: pick among the positions of the range (shown as numbers) or of the context (shown as cards). */
+  selectFrom?: 'range' | 'context';
+  question: (facts: Facts, stack: Stack) => string;
   /** The fact the player should learn, shown after answering: "Position 11 is Q♥". */
   explain: (facts: Facts, stack: Stack) => string;
   /** Never show stack positions (the mode is about card order only)... */
@@ -91,28 +121,40 @@ export interface GameMode {
   /** Left out of the home page menu (still playable through its /play link). */
   unlisted?: boolean;
   /** Positions asked when practising the range. Defaults to all of them. */
-  targets?: (range: Range) => number[];
+  targets?: (range: Range, stack: Stack) => number[];
   /**
    * Positions shown face up in the prompt, within the range.
    * Being visible, they are never offered as wrong answers.
    */
   context?: (target: number, range: Range, random: () => number) => number[];
+  /** Positions that make up a right answer, when that is more than the target (see `Facts.solution`). */
+  solution?: (facts: Omit<Facts, 'solution'>, stack: Stack, range: Range, random: () => number) => number[];
+  /** Which position's card is shown at a position: itself, unless the mode deliberately misplaces cards. */
+  display?: (position: number, facts: Facts) => number;
   /** Plausible wrong answers for multiple choice. Must not reveal the answer by their pattern. */
   distractors: (facts: Facts, stack: Stack) => number[];
 }
 
 const around = (target: number, deltas: number[]) => deltas.map((delta) => target + delta);
 
+const rankAt = (position: number, stack: Stack) => stack.cardAt(position)[0];
+
 const sameRank = ({target}: Facts, stack: Stack) =>
-  stack.cards.filter((card) => card[0] === stack.cardAt(target)[0]).map(stack.positionOf);
+  stack.cards.filter((card) => card[0] === rankAt(target, stack)).map(stack.positionOf);
 
 const symbolAt = (position: number, stack: Stack) => cardSymbol(stack.cardAt(position));
+
+/** "Queens", "Sixes" */
+const rankPlural = (position: number, stack: Stack) => {
+  const name = rankName(stack.cardAt(position));
+  return name.endsWith('x') ? `${name}es` : `${name}s`;
+};
 
 /** "Position 11 is Q♥" */
 const positionFact = ({target}: Facts, stack: Stack) => `Position ${target} is ${symbolAt(target, stack)}`;
 
 /** Places from the shown card to the target, for `ahead` prompts. */
-export const distanceOf = ({target, context}: Facts) => target - context[0];
+export const distanceOf = ({target, context}: Pick<Facts, 'target' | 'context'>) => target - context[0];
 
 /** Longest count asked in the Distance mode. */
 const MAX_DISTANCE = 10;
@@ -206,10 +248,34 @@ export const MODES: readonly GameMode[] = [
     description: 'Name every card in order, as fast as you can. Each mistake adds 5 seconds.',
     pace: {inOrder: true, autoAdvance: true, stopwatch: true},
   },
+  {
+    id: 'find-four',
+    title: 'Find All Four',
+    description: 'See the four cards of a rank, such as the Queens, and tap the positions where they sit.',
+    prompt: 'set',
+    answer: 'selection',
+    selectFrom: 'range',
+    // One question per rank found in the range, asked through its first card there.
+    targets: (range, stack) => {
+      const positions = positionsIn(range);
+      return positions.filter((position, i) => positions.findIndex((other) => rankAt(other, stack) === rankAt(position, stack)) === i);
+    },
+    // Every card of that rank within the range: four when the whole stack is practised.
+    solution: ({target}, stack, range) => positionsIn(range).filter((position) => rankAt(position, stack) === rankAt(target, stack)),
+    question: ({target, solution}, stack) => {
+      if (solution.length === 1) return `Where is the ${rankName(stack.cardAt(target))}?`;
+      return `Where are the ${solution.length === 4 ? 'four' : solution.length} ${rankPlural(target, stack)}?`;
+    },
+    explain: ({target, solution}, stack) =>
+      solution.length === 1
+        ? `The ${rankName(stack.cardAt(target))} is at ${solution[0]}`
+        : `The ${rankPlural(target, stack)} are at ${listPositions(solution)}`,
+    distractors: () => [],
+  },
 ];
 
 /** Positions a round of `mode` asks when practising the range. */
-export const questionTargets = (mode: GameMode, range: Range) => mode.targets?.(range) ?? positionsIn(range);
+export const questionTargets = (mode: GameMode, range: Range, stack: Stack) => mode.targets?.(range, stack) ?? positionsIn(range);
 
 /** What a round practises: a memorized deck, within a range of positions. */
 export interface Round {
@@ -218,8 +284,13 @@ export interface Round {
 }
 
 export interface Question extends Facts {
+  /** Options for multiple choice; empty for selection answers. */
   choices: number[];
 }
+
+/** Whether the given positions are exactly the solution (in any order). */
+export const isSolution = (given: readonly number[], solution: readonly number[]) =>
+  given.length === solution.length && solution.every((position) => given.includes(position));
 
 /**
  * For questions asked one after another: every choice that was already offered in the previous
@@ -239,7 +310,7 @@ export function keepChoicesInPlace(questions: readonly Question[]): Question[] {
 
 /** All questions of a round: shuffled, or a chain in stack order (see `Pace.inOrder`). */
 export function buildQuestions(mode: GameMode, round: Round, random: () => number = Math.random): Question[] {
-  const targets = questionTargets(mode, round.range);
+  const targets = questionTargets(mode, round.range, round.stack);
   if (!mode.pace?.inOrder) return shuffle(targets, random).map((target) => makeQuestion(mode, target, round, random));
   // A chain: the next question's answer is never offered as a wrong option now.
   const chain = targets.map((target, i) => makeQuestion(mode, target, round, random, targets.slice(i + 1, i + 2)));
@@ -259,16 +330,22 @@ export function makeQuestion(
   avoid: readonly number[] = [],
 ): Question {
   const context = mode.context?.(target, range, random) ?? [];
+  const solution = mode.solution?.({target, context}, stack, range, random) ?? [target];
+  const facts = {target, context, solution};
+  if (mode.answer === 'selection') return {...facts, choices: []};
   const choices = buildChoices({
     answer: target,
-    preferred: mode.distractors({target, context}, stack),
+    preferred: mode.distractors(facts, stack),
     pool: positionsIn(range),
     fallback: POSITIONS,
     exclude: [...context, ...avoid],
     random,
   });
-  return {target, context, choices};
+  return {...facts, choices};
 }
+
+/** The position whose card is shown at `position` (see `GameMode.display`). */
+export const displayedAt = (mode: GameMode, position: number, facts: Facts) => mode.display?.(position, facts) ?? position;
 
 export const DEFAULT_MODE = MODES[0];
 

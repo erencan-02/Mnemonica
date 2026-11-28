@@ -1,11 +1,11 @@
 import {useMemo, useReducer} from 'react';
-import {buildQuestions, type Facts, type GameMode, type Pace, type Question, type Round} from './modes';
+import {buildQuestions, isSolution, type Facts, type GameMode, type Pace, type Question, type Round} from './modes';
 import {HINTS, points} from './hints';
 
 /** The outcome of one question, with the question as it was asked. */
 export interface Result extends Facts {
-  /** The answered position, or null when time ran out. */
-  given: number | null;
+  /** The positions answered (one for most modes), or null when time ran out. */
+  given: number[] | null;
   correct: boolean;
   /** Milliseconds from showing the question to the answer. */
   ms: number;
@@ -27,7 +27,7 @@ export interface QuizState {
 
 /** Actions carry the time they happen (`at`), which keeps the reducer pure. */
 export type QuizAction =
-  | {type: 'answer'; given: number; at: number}
+  | {type: 'answer'; given: readonly number[]; at: number}
   | {type: 'timeout'; at: number}
   | {type: 'hint'}
   | {type: 'next'; at: number}
@@ -49,14 +49,16 @@ const isAnswered = (state: QuizState) => state.results.length > state.index;
 const following = (state: QuizState) =>
   state.pace.suddenDeath && !state.results[state.index].correct ? state.questions.length : state.index + 1;
 
-const record = (state: QuizState, given: number | null, at: number): QuizState => {
-  const {target, context} = state.questions[state.index];
-  const result = {target, context, given, correct: given === target, ms: at - state.askedAt, hints: state.hints};
+const record = (state: QuizState, answer: readonly number[] | null, at: number): QuizState => {
+  const {target, context, solution} = state.questions[state.index];
+  const given = answer && [...answer].sort((a, b) => a - b);
+  const correct = given !== null && isSolution(given, solution);
+  const result = {target, context, solution, given, correct, ms: at - state.askedAt, hints: state.hints};
   return {...state, results: [...state.results, result]};
 };
 
 /** Records the answer and moves straight on, without waiting for "next". */
-const recordAndAdvance = (state: QuizState, given: number | null, at: number): QuizState => {
+const recordAndAdvance = (state: QuizState, given: readonly number[] | null, at: number): QuizState => {
   const answered = record(state, given, at);
   return {...answered, index: following(answered), askedAt: at, hints: 0};
 };
@@ -101,7 +103,7 @@ export function useQuiz(mode: GameMode, round: Round) {
   // Stable as long as the round is: safe to use as effect dependencies.
   const actions = useMemo(
     () => ({
-      answer: (given: number) => dispatch({type: 'answer', given, at: Date.now()}),
+      answer: (given: readonly number[]) => dispatch({type: 'answer', given, at: Date.now()}),
       timeout: () => dispatch({type: 'timeout', at: Date.now()}),
       hint: () => dispatch({type: 'hint'}),
       next: () => dispatch({type: 'next', at: Date.now()}),

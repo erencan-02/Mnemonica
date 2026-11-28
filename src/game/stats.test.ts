@@ -1,7 +1,14 @@
 import {describe, expect, it} from 'vitest';
 import {accuracy, addResult, averageMs, heatColor, parseStats, resetDeck, scoreShare, totals, weakest, type Stats} from './stats';
 
-const answer = (target: number, correct: boolean, ms: number, hints = 0) => ({target, correct, ms, hints});
+/** A single-card answer: right, or wrong (answered with the card after it). */
+const answer = (target: number, correct: boolean, ms: number, hints = 0) => ({
+  solution: [target],
+  given: [correct ? target : target + 1],
+  correct,
+  ms,
+  hints,
+});
 
 describe('statistics', () => {
   it('counts answers per deck and position', () => {
@@ -65,5 +72,14 @@ describe('statistics', () => {
     expect(parseStats(withHints)).toEqual({m: {5: {attempts: 2, correct: 2, points: 1.5, hinted: 1, ms: 9}}});
     expect(parseStats('nope')).toEqual({});
     expect(parseStats(null)).toEqual({});
+  });
+});
+
+describe('statistics of selections', () => {
+  it('count each card of the solution, right if it was picked', () => {
+    const stats = addResult({}, 'm', {solution: [11, 13, 46, 48], given: [11, 13, 46, 47], correct: false, ms: 8000, hints: 0});
+    expect(stats.m[11]).toEqual({attempts: 1, correct: 1, points: 1, hinted: 0, ms: 2000});
+    expect(stats.m[48]).toEqual({attempts: 1, correct: 0, points: 0, hinted: 0, ms: 2000});
+    expect(stats.m[47]).toBeUndefined();
   });
 });
