@@ -3,7 +3,7 @@ import Layout from '@theme/Layout';
 import Heading from '@theme/Heading';
 import Link from '@docusaurus/Link';
 import {makeQuestion, MENU_MODES, playUrl, questionTargets, type GameMode} from '@site/src/game/modes';
-import {STACK_SIZE} from '@site/src/lib/positions';
+import {FULL_RANGE} from '@site/src/lib/positions';
 import {DEFAULT_STACK} from '@site/src/lib/stacks';
 import Prompt from '@site/src/components/Prompt';
 import styles from './page.module.css';
@@ -11,11 +11,11 @@ import styles from './page.module.css';
 /** The position every preview is built around (Q♥ in Mnemonica). */
 const PREVIEW_TARGET = 11;
 
-const PREVIEW_ROUND = {stack: DEFAULT_STACK, limit: STACK_SIZE};
+const PREVIEW_ROUND = {stack: DEFAULT_STACK, range: FULL_RANGE};
 
 /** Fixed (non-random, so it renders the same on server and client) preview question; survival starts at the top. */
 const previewQuestion = (mode: GameMode) =>
-  makeQuestion(mode, mode.survival ? questionTargets(mode, STACK_SIZE)[0] : PREVIEW_TARGET, PREVIEW_ROUND, () => 0.5);
+  makeQuestion(mode, mode.survival ? questionTargets(mode, FULL_RANGE)[0] : PREVIEW_TARGET, PREVIEW_ROUND, () => 0.5);
 
 function ModeCard({mode}: {mode: GameMode}) {
   return (
@@ -42,7 +42,7 @@ export default function Home() {
       <main className="container margin-vert--md">
         <header className={styles.header}>
           <Heading as="h1">Mnemonica Trainer</Heading>
-          <p className={styles.subtitle}>Choose a game mode. Deck, answer style, card limit and timer are in the settings.</p>
+          <p className={styles.subtitle}>Choose a game mode. Deck, answer style, card range and timer are in the settings.</p>
         </header>
 
         <div className={styles.modes}>

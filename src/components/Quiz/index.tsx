@@ -3,6 +3,7 @@ import Link from '@docusaurus/Link';
 import Heading from '@theme/Heading';
 import {FiClock} from 'react-icons/fi';
 import type {Stack} from '@site/src/lib/stacks';
+import type {Range} from '@site/src/lib/positions';
 import {ANSWERS, type GameMode, type InputStyle, type Round} from '@site/src/game/modes';
 import {useQuiz, type Result} from '@site/src/game/quiz';
 import {useCountdown} from '@site/src/game/useCountdown';
@@ -72,7 +73,7 @@ function Feedback({
 }
 
 /** The missed questions: labeled cards, or answered prompts for modes that hide positions. */
-function Review({mode, limit, missed}: {mode: GameMode; limit: number; missed: number[]}) {
+function Review({mode, range, missed}: {mode: GameMode; range: Range; missed: number[]}) {
   if (!mode.hidePositions) return <CardGrid positions={missed} />;
   return (
     <div className={styles.prompts}>
@@ -81,7 +82,7 @@ function Review({mode, limit, missed}: {mode: GameMode; limit: number; missed: n
           key={target}
           mode={mode}
           // Fixed "random" value: the review must render the same on every render.
-          question={{target, context: mode.context?.(target, limit, () => 0) ?? []}}
+          question={{target, context: mode.context?.(target, range, () => 0) ?? []}}
           revealed
         />
       ))}
@@ -133,7 +134,7 @@ function Summary({mode, round, total, results, onRestart}: SummaryProps) {
       {missed.length > 0 && (
         <section className={styles.review}>
           <Heading as="h3">Review the ones you missed</Heading>
-          <Review mode={mode} limit={round.limit} missed={missed} />
+          <Review mode={mode} range={round.range} missed={missed} />
         </section>
       )}
     </div>
@@ -148,14 +149,14 @@ interface QuizProps {
   timeLimit: number | null;
 }
 
-/** One round over the mode's positions within 1..limit, in random order. */
+/** One round over the mode's positions within the range. */
 export default function Quiz({mode, style, round, timeLimit}: QuizProps) {
   const quiz = useQuiz(mode, round);
   const {question, result} = quiz;
   const secondsLeft = useCountdown(timeLimit, !!question && !result, quiz.index, quiz.timeout);
 
   if (quiz.total === 0) {
-    return <p className={clsx('alert alert--warning', styles.quiz)}>This mode needs at least 2 cards. Raise the card limit in the settings.</p>;
+    return <p className={clsx('alert alert--warning', styles.quiz)}>This mode needs at least 2 cards. Widen the card range in the settings.</p>;
   }
   if (!question) return <Summary mode={mode} round={round} total={quiz.total} results={quiz.results} onRestart={quiz.restart} />;
 

@@ -1,4 +1,4 @@
-import {GRID_COLUMNS, neighbourhood, parsePosition, POSITIONS, positionsUpTo} from '@site/src/lib/positions';
+import {GRID_COLUMNS, neighbourhood, parsePosition, POSITIONS, positionsIn, type Range} from '@site/src/lib/positions';
 import type {Stack} from '@site/src/lib/stacks';
 import {buildChoices} from '@site/src/lib/random';
 import {cardSymbol, parseCard} from '@site/src/lib/cards';
@@ -66,13 +66,13 @@ export interface GameMode {
   survival?: boolean;
   /** Left out of the home page menu (still playable through its /play link). */
   unlisted?: boolean;
-  /** Positions asked when practising 1..limit. Defaults to all of them. */
-  targets?: (limit: number) => number[];
+  /** Positions asked when practising the range. Defaults to all of them. */
+  targets?: (range: Range) => number[];
   /**
-   * Positions shown face up in the prompt, within 1..limit.
+   * Positions shown face up in the prompt, within the range.
    * Being visible, they are never offered as wrong answers.
    */
-  context?: (target: number, limit: number, random: () => number) => number[];
+  context?: (target: number, range: Range, random: () => number) => number[];
   /** Plausible wrong answers for multiple choice. Must not reveal the answer by their pattern. */
   distractors: (target: number, context: number[], stack: Stack) => number[];
 }
@@ -97,8 +97,8 @@ const NEXT_CARD: GameMode = {
   hidePositions: true,
   question: () => 'Which card comes next?',
   explain: (target, stack) => `${symbolAt(target - 1, stack)} is followed by ${symbolAt(target, stack)}`,
-  // The first card has no predecessor, so it is never the answer.
-  targets: (limit) => positionsUpTo(limit).slice(1),
+  // The first card of the range has no predecessor in it, so it is never the answer.
+  targets: (range) => positionsIn(range).slice(1),
   context: (target) => [target - 1],
   // Skipping a card, or naming the card before the shown one.
   distractors: (target) => around(target, [1, 2, -2]),
@@ -136,7 +136,7 @@ export const MODES: readonly GameMode[] = [
     unlisted: true,
     question: (target) => `Which card is missing at position ${target}?`,
     explain: positionFact,
-    context: (target, limit, random) => neighbourhood(target, limit, GRID_COLUMNS, random),
+    context: (target, range, random) => neighbourhood(target, range, GRID_COLUMNS, random),
     // The cards just outside the visible window, and the same grid column one row up and down.
     distractors: (target, context) => [context[0] - 1, context[context.length - 1] + 1, ...around(target, [-GRID_COLUMNS, GRID_COLUMNS])],
   },
@@ -145,18 +145,18 @@ export const MODES: readonly GameMode[] = [
     ...NEXT_CARD,
     id: 'survival',
     title: 'Survival',
-    description: 'Start at the top of the deck and name every next card. One mistake and the game is over.',
+    description: 'Start at the first card and name every next card. One mistake and the game is over.',
     survival: true,
   },
 ];
 
-/** Positions a round of `mode` asks when practising 1..limit. */
-export const questionTargets = (mode: GameMode, limit: number) => mode.targets?.(limit) ?? positionsUpTo(limit);
+/** Positions a round of `mode` asks when practising the range. */
+export const questionTargets = (mode: GameMode, range: Range) => mode.targets?.(range) ?? positionsIn(range);
 
-/** What a round practises: a memorized deck, up to a maximum position. */
+/** What a round practises: a memorized deck, within a range of positions. */
 export interface Round {
   stack: Stack;
-  limit: number;
+  range: Range;
 }
 
 export interface Question {
@@ -167,15 +167,15 @@ export interface Question {
 }
 
 /**
- * Builds the question for `target` when practising positions 1..limit. Wrong choices come from
+ * Builds the question for `target` when practising the round's range. Wrong choices come from
  * that range too, and from beyond it only when the range is too small to fill four choices.
  */
-export function makeQuestion(mode: GameMode, target: number, {stack, limit}: Round, random: () => number = Math.random): Question {
-  const context = mode.context?.(target, limit, random) ?? [];
+export function makeQuestion(mode: GameMode, target: number, {stack, range}: Round, random: () => number = Math.random): Question {
+  const context = mode.context?.(target, range, random) ?? [];
   const choices = buildChoices({
     answer: target,
     preferred: mode.distractors(target, context, stack),
-    pool: positionsUpTo(limit),
+    pool: positionsIn(range),
     fallback: POSITIONS,
     exclude: context,
     random,

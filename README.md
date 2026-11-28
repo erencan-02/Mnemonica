@@ -34,8 +34,9 @@ starts a new round.
 
 - **Memorized deck**: Mnemonica (default), Aronson, Si Stebbins or Eight Kings.
 - **Answer style**: multiple choice (default) or type answer.
-- **Limit cards**: practise only positions 1–N to learn the deck step by step. Questions, wrong
-  options and the grid neighbourhood all stay within 1–N.
+- **Card range**: practise only positions from–to, e.g. 1–10 to learn the deck step by step, then
+  27–40 once the first half is solid. Questions, wrong options and the grid neighbourhood all stay
+  within the range.
 - **Timer**: seconds per question. In the last 3 seconds the question blinks red. A question not
   answered in time counts as wrong and the next one starts (in Survival, the game ends).
 
@@ -60,7 +61,7 @@ motlin.com) and its Infima CSS components; no server needed.
 src/
   lib/          framework-free domain logic
     cards.ts      card codes, names, lenient parsing
-    positions.ts  positions 1–52, neighbourhoods, number parsing (independent of the deck)
+    positions.ts  positions 1–52, ranges, neighbourhoods, number parsing (independent of the deck)
     stacks.ts     memorized decks: Stack model, defineStack / listed / cyclic helpers, STACKS
     random.ts     shuffling and multiple-choice generation
   game/

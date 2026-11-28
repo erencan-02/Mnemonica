@@ -10,18 +10,28 @@ export const POSITIONS: readonly number[] = Array.from({length: STACK_SIZE}, (_,
 
 export const isPosition = (value: number) => Number.isInteger(value) && value >= 1 && value <= STACK_SIZE;
 
-/** Positions 1..limit. */
-export const positionsUpTo = (limit: number): number[] => POSITIONS.slice(0, limit);
+/** A run of consecutive positions, from..to inclusive. */
+export interface Range {
+  from: number;
+  to: number;
+}
+
+export const FULL_RANGE: Range = {from: 1, to: STACK_SIZE};
+
+/** Positions from..to. */
+export const positionsIn = ({from, to}: Range): number[] => POSITIONS.slice(from - 1, to);
+
+export const isFullRange = ({from, to}: Range) => from === 1 && to === STACK_SIZE;
 
 /**
- * `size` consecutive positions within 1..limit that contain `position`, placed at a random offset:
+ * `size` consecutive positions within the range that contain `position`, placed at a random offset:
  * the position may end up leftmost, rightmost or anywhere in between, except where the
- * stack (or limit) ends leave no room on one side.
+ * range ends leave no room on one side.
  */
-export function neighbourhood(position: number, limit: number, size: number, random: () => number = Math.random): number[] {
-  const width = Math.min(size, limit);
-  const firstStart = Math.max(1, position - width + 1);
-  const lastStart = Math.min(position, limit - width + 1);
+export function neighbourhood(position: number, {from, to}: Range, size: number, random: () => number = Math.random): number[] {
+  const width = Math.min(size, to - from + 1);
+  const firstStart = Math.max(from, position - width + 1);
+  const lastStart = Math.min(position, to - width + 1);
   const start = firstStart + Math.floor(random() * (lastStart - firstStart + 1));
   return Array.from({length: width}, (_, offset) => start + offset);
 }
