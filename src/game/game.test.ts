@@ -5,6 +5,7 @@ import {
   ANSWERS,
   buildQuestions,
   distanceOf,
+  displayedAt,
   keepChoicesInPlace,
   makeQuestion,
   MODES,
@@ -433,5 +434,40 @@ describe('find all four', () => {
     state = quizReducer(state, {type: 'next', at: 2});
     state = quizReducer(state, {type: 'answer', given: [11, 13, 46, 47], at: 3});
     expect(state.results[1].correct).toBe(false);
+  });
+});
+
+describe('spot the error', () => {
+  const spot = mode('spot-the-error');
+
+  it('swaps the target with another card of an 8-card stretch inside the range', () => {
+    for (const range of [FULL_RANGE, {from: 33, to: 40}, upTo(3)]) {
+      for (let seed = 1; seed <= 30; seed++) {
+        let state = seed;
+        const random = () => ((state = (state * 16807) % 2147483647) - 1) / 2147483646;
+        for (const question of buildQuestions(spot, round(range), random)) {
+          const {target, context, solution} = question;
+          expect(context).toHaveLength(Math.min(8, range.to - range.from + 1));
+          expect(solution).toHaveLength(2);
+          expect(solution).toContain(target);
+          expect(solution[0]).toBeLessThan(solution[1]);
+          solution.forEach((position) => expect(context).toContain(position));
+          // Exactly the pair is misplaced.
+          const shown = context.map((position) => displayedAt(spot, position, question));
+          expect(shown.filter((card, i) => card !== context[i]).sort((a, b) => a - b)).toEqual(solution);
+        }
+      }
+    }
+  });
+
+  it('needs at least two cards', () => {
+    expect(questionTargets(spot, upTo(1), MNEMONICA)).toEqual([]);
+    expect(questionTargets(spot, upTo(2), MNEMONICA)).toEqual([1, 2]);
+  });
+
+  it('asks and explains', () => {
+    const facts = {target: 11, context: [9, 10, 11, 12], solution: [11, 12]};
+    expect(spot.question(facts, MNEMONICA)).toBe('Which two cards have swapped places?');
+    expect(spot.explain(facts, MNEMONICA)).toBe('Q♥ belongs at 11 and 3♦ at 12');
   });
 });

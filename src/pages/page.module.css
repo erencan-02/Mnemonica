@@ -141,6 +141,12 @@
   gap: 3cqi;
 }
 
+/* A row of shown cards, for modes without a prompt of their own. */
+.previewRow {
+  --card-width: 14cqi;
+  --card-gap: 2cqi;
+}
+
 /* Prompt captions (positions above cards) scaled with the card too. */
 .preview figcaption {
   font-size: min(0.85rem, 5cqi);

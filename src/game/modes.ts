@@ -63,7 +63,8 @@ export type ModeId =
   | 'distance'
   | 'survival'
   | 'speed-run'
-  | 'find-four';
+  | 'find-four'
+  | 'spot-the-error';
 
 /**
  * How a question is shown:
@@ -158,6 +159,9 @@ export const distanceOf = ({target, context}: Pick<Facts, 'target' | 'context'>)
 
 /** Longest count asked in the Distance mode. */
 const MAX_DISTANCE = 10;
+
+/** Stretch of the stack shown in Spot the Error: two rows of the 4-column grid. */
+const SPOT_WINDOW = 2 * GRID_COLUMNS;
 
 /** Also the base of Survival and Speed Run, which differ only in pace. */
 const NEXT_CARD: GameMode = {
@@ -270,6 +274,27 @@ export const MODES: readonly GameMode[] = [
       solution.length === 1
         ? `The ${rankName(stack.cardAt(target))} is at ${solution[0]}`
         : `The ${rankPlural(target, stack)} are at ${listPositions(solution)}`,
+    distractors: () => [],
+  },
+  {
+    id: 'spot-the-error',
+    title: 'Spot the Error',
+    description: 'Two cards in a stretch of the stack have swapped places. Tap both of them.',
+    prompt: 'none',
+    answer: 'selection',
+    selectFrom: 'context',
+    // Every position once as one of the swapped pair; a swap needs at least two cards.
+    targets: (range) => (range.to > range.from ? positionsIn(range) : []),
+    context: (target, range, random) => neighbourhood(target, range, SPOT_WINDOW, random),
+    // The target and one other card of the stretch, at random.
+    solution: ({target, context}, _stack, _range, random) => {
+      const others = context.filter((position) => position !== target);
+      return [target, others[Math.floor(random() * others.length)]].sort((a, b) => a - b);
+    },
+    display: (position, {solution: [first, second]}) => (position === first ? second : position === second ? first : position),
+    question: () => 'Which two cards have swapped places?',
+    explain: ({solution: [first, second]}, stack) =>
+      `${symbolAt(first, stack)} belongs at ${first} and ${symbolAt(second, stack)} at ${second}`,
     distractors: () => [],
   },
 ];

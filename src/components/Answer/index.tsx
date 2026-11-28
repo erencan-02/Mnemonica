@@ -110,7 +110,8 @@ function SelectionAnswer({mode, question, range, result, onAnswer}: AnswerProps)
   };
 
   const face = (position: number): ReactNode => {
-    if (fromContext) return <LabeledCard position={displayedAt(mode, position, question)} caption={position} />;
+    // Cards as shown (e.g. with two swapped); once answered, back in their right places.
+    if (fromContext) return <LabeledCard position={result ? position : displayedAt(mode, position, question)} caption={position} />;
     // The numbered grid; once answered, the solution's cards turn face up.
     return result && question.solution.includes(position) ? <PlayingCard position={position} /> : <NumberCard position={position} />;
   };
