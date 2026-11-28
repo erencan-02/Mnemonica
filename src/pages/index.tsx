@@ -1,7 +1,7 @@
 import clsx from 'clsx';
 import Layout from '@theme/Layout';
 import Heading from '@theme/Heading';
-import {INPUT_STYLES, makeQuestion, MODES, playUrl, questionTargets, type GameMode} from '@site/src/game/modes';
+import {INPUT_STYLES, makeQuestion, MENU_MODES, playUrl, questionTargets, type GameMode} from '@site/src/game/modes';
 import {STACK_SIZE} from '@site/src/lib/positions';
 import {DEFAULT_STACK} from '@site/src/lib/stacks';
 import OptionGroup from '@site/src/components/OptionGroup';
@@ -48,7 +48,7 @@ export default function Home() {
         </header>
 
         <div className={styles.modes}>
-          {MODES.map((mode) => (
+          {MENU_MODES.map((mode) => (
             <ModeCard key={mode.id} mode={mode} />
           ))}
         </div>

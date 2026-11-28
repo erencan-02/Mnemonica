@@ -64,6 +64,8 @@ export interface GameMode {
   hidePositions?: boolean;
   /** Ask in stack order instead of shuffled, and end the round at the first mistake or timeout. */
   survival?: boolean;
+  /** Left out of the home page menu (still playable through its /play link). */
+  unlisted?: boolean;
   /** Positions asked when practising 1..limit. Defaults to all of them. */
   targets?: (limit: number) => number[];
   /**
@@ -131,6 +133,7 @@ export const MODES: readonly GameMode[] = [
     description: 'See four neighbouring cards of the stack, one greyed out, and pick the missing card.',
     prompt: 'window',
     answer: 'card',
+    unlisted: true,
     question: (target) => `Which card is missing at position ${target}?`,
     explain: positionFact,
     context: (target, limit, random) => neighbourhood(target, limit, GRID_COLUMNS, random),
@@ -181,6 +184,9 @@ export function makeQuestion(mode: GameMode, target: number, {stack, limit}: Rou
 }
 
 export const DEFAULT_MODE = MODES[0];
+
+/** The modes offered on the home page. */
+export const MENU_MODES = MODES.filter((mode) => !mode.unlisted);
 
 export const findMode = (id: string | null | undefined) => MODES.find((mode) => mode.id === id);
 
