@@ -1,4 +1,4 @@
-import {useEffect, useState} from 'react';
+import {useEffect, useRef, useState} from 'react';
 import clsx from 'clsx';
 import Link from '@docusaurus/Link';
 import Heading from '@theme/Heading';
@@ -11,7 +11,8 @@ import {recordKey} from '@site/src/game/records';
 import {useCountdown} from '@site/src/game/useCountdown';
 import {useCues} from '@site/src/game/useCues';
 import {useNow} from '@site/src/game/useNow';
-import {useRecords} from '@site/src/game/useStored';
+import {useRecords, useStats} from '@site/src/game/useStored';
+import {addResult} from '@site/src/game/stats';
 import {ANSWER_COMPONENTS} from '@site/src/components/Answer';
 import {CardGrid} from '@site/src/components/Cards';
 import Prompt from '@site/src/components/Prompt';
@@ -102,14 +103,14 @@ function TimeHeadline({mode, style, round, total, results}: RoundProps) {
   const time = runTime(results);
   const mistakes = results.length - countCorrect(results);
   const key = recordKey(mode.id, round, style);
-  const [records, saveRecords] = useRecords();
+  const [records, updateRecords] = useRecords();
   // The best before this run, kept while the new one is saved.
   const [previousBest] = useState<number | undefined>(() => records[key]);
   const isBest = previousBest === undefined || time < previousBest;
 
   useEffect(() => {
-    if (isBest && records[key] !== time) saveRecords({...records, [key]: time});
-  }, [isBest, key, records, saveRecords, time]);
+    if (isBest && records[key] !== time) updateRecords((current) => ({...current, [key]: time}));
+  }, [isBest, key, records, updateRecords, time]);
 
   return (
     <>
@@ -211,12 +212,18 @@ export default function Quiz({mode, style, round, timeLimit}: QuizProps) {
   /** The last seconds of an unanswered question. */
   const hurry = secondsLeft !== null && secondsLeft <= 3 && asking;
 
-  // Sound and vibration: right or wrong for each new result, a tick per second when time is short.
+  // Each new result, exactly once: count it in the statistics and play its cue.
   const cue = useCues();
+  const [, updateStats] = useStats();
   const lastResult = quiz.results[quiz.results.length - 1];
+  const handled = useRef<Result | undefined>(undefined);
   useEffect(() => {
-    if (lastResult) cue(lastResult.correct ? 'correct' : 'wrong');
-  }, [lastResult, cue]);
+    if (!lastResult || handled.current === lastResult) return;
+    handled.current = lastResult;
+    updateStats((stats) => addResult(stats, round.stack.id, lastResult));
+    cue(lastResult.correct ? 'correct' : 'wrong');
+  }, [lastResult, cue, updateStats, round.stack.id]);
+  // A tick per second when time is short.
   useEffect(() => {
     if (hurry && secondsLeft > 0) cue('tick');
   }, [hurry, secondsLeft, cue]);
