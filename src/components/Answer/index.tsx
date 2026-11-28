@@ -3,6 +3,7 @@ import clsx from 'clsx';
 import {ANSWERS, type AnswerKind, type InputStyle} from '@site/src/game/modes';
 import type {Result} from '@site/src/game/quiz';
 import {AnswerFace} from '@site/src/components/Cards';
+import {useStack} from '@site/src/game/useSettings';
 import styles from './styles.module.css';
 
 export interface AnswerProps {
@@ -50,12 +51,13 @@ function ChoiceAnswer({kind, choices, result, onAnswer}: AnswerProps) {
 /** Free text input, parsed leniently for the answer kind. */
 function TypedAnswer({kind, result, onAnswer}: AnswerProps) {
   const spec = ANSWERS[kind];
+  const stack = useStack();
   const [text, setText] = useState('');
   const [invalid, setInvalid] = useState(false);
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    const position = spec.parse(text);
+    const position = spec.parse(text, stack);
     setInvalid(position === null);
     if (position !== null) onAnswer(position);
   };

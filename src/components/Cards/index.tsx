@@ -2,8 +2,8 @@ import {Fragment, type ReactNode} from 'react';
 import clsx from 'clsx';
 import useBaseUrl from '@docusaurus/useBaseUrl';
 import {cardName} from '@site/src/lib/cards';
-import {cardAt} from '@site/src/lib/stack';
 import type {AnswerKind} from '@site/src/game/modes';
+import {useStack} from '@site/src/game/useSettings';
 import styles from './styles.module.css';
 
 /**
@@ -23,9 +23,9 @@ function CardImage({file}: {file: string}) {
   return <img className={styles.image} src={useBaseUrl(`/img/cards/${file}.svg`)} alt="" draggable={false} />;
 }
 
-/** Face of the card at a stack position. */
+/** Face of the card at a position of the selected stack. */
 export function PlayingCard({position}: {position: number}) {
-  const card = cardAt(position);
+  const card = useStack().cardAt(position);
   return (
     <CardFrame label={cardName(card)}>
       <CardImage file={card} />
@@ -69,13 +69,14 @@ export function LabeledCard({position, hidden = false}: {position: number; hidde
 
 /** Card back with its position that flips over to the card face when clicked. */
 export function FlipCard({position, flipped, onFlip}: {position: number; flipped: boolean; onFlip: () => void}) {
+  const stack = useStack();
   return (
     <button
       type="button"
       className={styles.flip}
       onClick={onFlip}
       aria-pressed={flipped}
-      aria-label={flipped ? cardName(cardAt(position)) : `Reveal position ${position}`}>
+      aria-label={flipped ? cardName(stack.cardAt(position)) : `Reveal position ${position}`}>
       <span className={clsx(styles.flipInner, flipped && styles.flipped)} aria-hidden>
         <span className={styles.flipFace}>
           <NumberCard position={position} />

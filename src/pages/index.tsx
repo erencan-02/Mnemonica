@@ -2,18 +2,22 @@ import type {ReactNode} from 'react';
 import clsx from 'clsx';
 import Layout from '@theme/Layout';
 import Heading from '@theme/Heading';
-import {INPUT_STYLES, makeQuestion, MODES, playUrl, POSITION_GRID, type GameMode} from '@site/src/game/modes';
-import {STACK_SIZE} from '@site/src/lib/stack';
+import {INPUT_STYLES, makeQuestion, MODES, playUrl, POSITION_GRID, questionTargets, type GameMode} from '@site/src/game/modes';
+import {STACK_SIZE} from '@site/src/lib/positions';
+import {DEFAULT_STACK} from '@site/src/lib/stacks';
 import OptionGroup, {type Option} from '@site/src/components/OptionGroup';
 import Prompt from '@site/src/components/Prompt';
 import {CardGrid, NumberCard, PlayingCard} from '@site/src/components/Cards';
 import styles from './page.module.css';
 
-/** Q♥, the card every preview is built around. */
+/** The position every preview is built around (Q♥ in Mnemonica). */
 const PREVIEW_TARGET = 11;
 
-/** Fixed (non-random, so it renders the same on server and client) preview question. */
-const previewQuestion = (mode: GameMode) => makeQuestion(mode, PREVIEW_TARGET, STACK_SIZE, () => 0.5);
+const PREVIEW_ROUND = {stack: DEFAULT_STACK, limit: STACK_SIZE};
+
+/** Fixed (non-random, so it renders the same on server and client) preview question; survival starts at the top. */
+const previewQuestion = (mode: GameMode) =>
+  makeQuestion(mode, mode.survival ? questionTargets(mode, STACK_SIZE)[0] : PREVIEW_TARGET, PREVIEW_ROUND, () => 0.5);
 
 function ModeCard({title, description, preview, options}: {title: string; description: string; preview: ReactNode; options: Option[]}) {
   return (

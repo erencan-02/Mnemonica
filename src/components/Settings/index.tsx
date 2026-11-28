@@ -1,63 +1,149 @@
-import {useRef, useState} from 'react';
+import {useRef, useState, type ReactNode} from 'react';
 import clsx from 'clsx';
 import {FiSettings, FiX} from 'react-icons/fi';
-import {cardAt, parsePosition, STACK_SIZE} from '@site/src/lib/stack';
+import {parseInteger, STACK_SIZE} from '@site/src/lib/positions';
+import {STACKS} from '@site/src/lib/stacks';
 import {cardSymbol} from '@site/src/lib/cards';
+import {TIMER_RANGE} from '@site/src/game/settings';
 import {useSettings} from '@site/src/game/useSettings';
-import {PlayingCard} from '@site/src/components/Cards';
+import {CardGrid, PlayingCard} from '@site/src/components/Cards';
 import styles from './styles.module.css';
 
-/** The settings themselves. Changes are saved immediately. */
-function SettingsForm() {
-  const {settings, update} = useSettings();
-  // Raw text, so the field can be empty or invalid while typing; only valid numbers are saved.
-  const [limitText, setLimitText] = useState(String(settings.limit));
-  const limitValid = parsePosition(limitText) !== null;
+/** A titled setting with its control on the right. */
+function SettingRow({title, description, children}: {title: string; description?: string; children: ReactNode}) {
+  return (
+    <label className={styles.row}>
+      <span>
+        <strong>{title}</strong>
+        {description && <small>{description}</small>}
+      </span>
+      {children}
+    </label>
+  );
+}
 
+/** An on/off setting; its details are shown only while it is on. */
+function ToggleSetting({
+  title,
+  description,
+  checked,
+  onChange,
+  children,
+}: {
+  title: string;
+  description: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  children: ReactNode;
+}) {
   return (
     <>
-      <label className={styles.row}>
-        <span>
-          <strong>Limit cards</strong>
-          <small>Only practise the first cards of the stack, to learn it step by step.</small>
-        </span>
+      <SettingRow title={title} description={description}>
         <input
           type="checkbox"
           role="switch"
           className={styles.switch}
-          checked={settings.limitEnabled}
-          onChange={(event) => update({limitEnabled: event.target.checked})}
+          aria-label={title}
+          checked={checked}
+          onChange={(event) => onChange(event.target.checked)}
         />
-      </label>
+      </SettingRow>
+      {checked && <div className={styles.details}>{children}</div>}
+    </>
+  );
+}
 
-      {settings.limitEnabled && (
-        <div className={styles.limit}>
-          <div>
-            <label className={styles.row}>
-              <strong>Maximum card</strong>
-              <input
-                type="number"
-                className={clsx(styles.number, !limitValid && styles.invalid)}
-                min={1}
-                max={STACK_SIZE}
-                value={limitText}
-                onChange={(event) => {
-                  setLimitText(event.target.value);
-                  const limit = parsePosition(event.target.value);
-                  if (limit !== null) update({limit});
-                }}
-                onBlur={() => setLimitText(String(settings.limit))}
-              />
-            </label>
-            <small className={clsx(!limitValid && styles.error)}>
-              {limitValid
-                ? `Quizzes cover positions 1–${settings.limit}, up to the ${cardSymbol(cardAt(settings.limit))}.`
-                : `Enter a number from 1 to ${STACK_SIZE}.`}
-            </small>
-          </div>
-          <PlayingCard position={settings.limit} />
-        </div>
-      )}
+/** Whole-number setting. Keeps the raw text so the field can be empty or invalid while typing; saves only valid values. */
+function NumberSetting({
+  title,
+  value,
+  min,
+  max,
+  onChange,
+  hint,
+}: {
+  title: string;
+  value: number;
+  min: number;
+  max: number;
+  onChange: (value: number) => void;
+  hint: string;
+}) {
+  const [text, setText] = useState(String(value));
+  const valid = parseInteger(text, min, max) !== null;
+
+  return (
+    <div className={styles.number}>
+      <SettingRow title={title}>
+        <input
+          type="number"
+          className={clsx(styles.numberInput, !valid && styles.invalid)}
+          min={min}
+          max={max}
+          value={text}
+          onChange={(event) => {
+            setText(event.target.value);
+            const parsed = parseInteger(event.target.value, min, max);
+            if (parsed !== null) onChange(parsed);
+          }}
+          onBlur={() => setText(String(value))}
+        />
+      </SettingRow>
+      <small className={clsx(!valid && styles.error)}>{valid ? hint : `Enter a whole number from ${min} to ${max}.`}</small>
+    </div>
+  );
+}
+
+/** The settings themselves. Changes are saved immediately. */
+function SettingsForm() {
+  const {settings, stack, update} = useSettings();
+
+  return (
+    <>
+      <SettingRow title="Memorized deck" description={stack.description}>
+        <select className={styles.select} value={stack.id} onChange={(event) => update({stack: event.target.value})}>
+          {STACKS.map(({id, name}) => (
+            <option key={id} value={id}>
+              {name}
+            </option>
+          ))}
+        </select>
+      </SettingRow>
+      <div className={clsx(styles.details, styles.deckPreview)} aria-label={`First cards of ${stack.name}`}>
+        <CardGrid positions={[1, 2, 3, 4]} renderCard={(position) => <PlayingCard position={position} />} />
+        <span aria-hidden>…</span>
+      </div>
+
+      <ToggleSetting
+        title="Limit cards"
+        description="Only practise the first cards of the stack, to learn it step by step."
+        checked={settings.limitEnabled}
+        onChange={(limitEnabled) => update({limitEnabled})}>
+        <NumberSetting
+          title="Maximum card"
+          value={settings.limit}
+          min={1}
+          max={STACK_SIZE}
+          onChange={(limit) => update({limit})}
+          hint={`Quizzes cover positions 1–${settings.limit}, up to the ${cardSymbol(stack.cardAt(settings.limit))}.`}
+        />
+        <PlayingCard position={settings.limit} />
+      </ToggleSetting>
+
+      <ToggleSetting
+        title="Timer"
+        description="A question not answered in time counts as wrong, and the next one starts."
+        checked={settings.timerEnabled}
+        onChange={(timerEnabled) => update({timerEnabled})}>
+        <NumberSetting
+          title="Seconds per question"
+          value={settings.timerSeconds}
+          min={TIMER_RANGE.min}
+          max={TIMER_RANGE.max}
+          onChange={(timerSeconds) => update({timerSeconds})}
+          hint={`${settings.timerSeconds} seconds to answer each question.`}
+        />
+      </ToggleSetting>
     </>
   );
 }

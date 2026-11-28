@@ -2,7 +2,7 @@ import {useState} from 'react';
 import Layout from '@theme/Layout';
 import Heading from '@theme/Heading';
 import {POSITION_GRID} from '@site/src/game/modes';
-import {POSITIONS} from '@site/src/lib/stack';
+import {POSITIONS} from '@site/src/lib/positions';
 import {CardGrid, FlipCard} from '@site/src/components/Cards';
 import styles from './page.module.css';
 

@@ -17,6 +17,18 @@
   color: var(--ifm-color-emphasis-700);
 }
 
+.timer {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-weight: bold;
+  font-variant-numeric: tabular-nums;
+}
+
+.timer.urgent {
+  color: var(--ifm-color-danger);
+}
+
 .dots {
   display: flex;
   flex-wrap: wrap;

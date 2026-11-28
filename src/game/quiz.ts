@@ -1,59 +1,77 @@
 import {useMemo, useReducer} from 'react';
 import {shuffle} from '@site/src/lib/random';
-import {makeQuestion, questionTargets, type GameMode, type Question} from './modes';
+import {makeQuestion, questionTargets, type GameMode, type Question, type Round} from './modes';
 
 export interface Result {
   target: number;
-  given: number;
+  /** The answered position, or null when time ran out. */
+  given: number | null;
   correct: boolean;
 }
 
 export interface QuizState {
-  /** Shuffled positions, one question each. */
+  /** Positions, one question each: shuffled, or in stack order for survival. */
   order: number[];
   index: number;
   results: Result[];
+  /** The first mistake ends the round (see `GameMode.survival`). */
+  survival: boolean;
 }
 
-export type QuizAction = {type: 'answer'; given: number} | {type: 'next'} | {type: 'restart'};
+export type QuizAction = {type: 'answer'; given: number} | {type: 'timeout'} | {type: 'next'} | {type: 'restart'};
 
-export const initQuiz = (positions: readonly number[]): QuizState => ({
-  order: shuffle(positions),
+export const initQuiz = (positions: readonly number[], survival = false): QuizState => ({
+  order: survival ? [...positions].sort((a, b) => a - b) : shuffle(positions),
   index: 0,
   results: [],
+  survival,
 });
 
 const isAnswered = (state: QuizState) => state.results.length > state.index;
 
+/** Index after the current question: the next one, or the end if survival just failed. */
+const following = (state: QuizState) =>
+  state.survival && !state.results[state.index].correct ? state.order.length : state.index + 1;
+
+const record = (state: QuizState, given: number | null): QuizState => {
+  const target = state.order[state.index];
+  return {...state, results: [...state.results, {target, given, correct: given === target}]};
+};
+
 export function quizReducer(state: QuizState, action: QuizAction): QuizState {
+  if (state.index >= state.order.length) return action.type === 'restart' ? initQuiz(state.order, state.survival) : state;
   switch (action.type) {
-    case 'answer': {
-      if (isAnswered(state) || state.index >= state.order.length) return state;
-      const target = state.order[state.index];
-      return {...state, results: [...state.results, {target, given: action.given, correct: action.given === target}]};
+    case 'answer':
+      return isAnswered(state) ? state : record(state, action.given);
+    case 'timeout': {
+      // Counts as wrong and moves straight on.
+      if (isAnswered(state)) return state;
+      const timedOut = record(state, null);
+      return {...timedOut, index: following(timedOut)};
     }
     case 'next':
-      return isAnswered(state) ? {...state, index: state.index + 1} : state;
+      return isAnswered(state) ? {...state, index: following(state)} : state;
     case 'restart':
-      return initQuiz(state.order);
+      return initQuiz(state.order, state.survival);
   }
 }
 
-/** Quiz session for one mode when practising positions 1..limit: question order, choices, scoring. */
-export function useQuiz(mode: GameMode, limit: number) {
-  const [state, dispatch] = useReducer(quizReducer, undefined, () => initQuiz(questionTargets(mode, limit)));
+/** Quiz session for one mode and round: question order, choices, scoring. */
+export function useQuiz(mode: GameMode, {stack, limit}: Round) {
+  const [state, dispatch] = useReducer(quizReducer, undefined, () => initQuiz(questionTargets(mode, limit), mode.survival));
   const target = state.order[state.index];
 
   const question: Question | undefined = useMemo(
-    () => (target === undefined ? undefined : makeQuestion(mode, target, limit)),
+    () => (target === undefined ? undefined : makeQuestion(mode, target, {stack, limit})),
     // Re-roll per question, including when the same target comes up again after a restart.
-    [mode, target, limit, state.order],
+    [mode, target, stack, limit, state.order],
   );
 
   // `dispatch` is stable, so are the actions: safe to use as effect dependencies.
   const actions = useMemo(
     () => ({
       answer: (given: number) => dispatch({type: 'answer', given}),
+      timeout: () => dispatch({type: 'timeout'}),
       next: () => dispatch({type: 'next'}),
       restart: () => dispatch({type: 'restart'}),
     }),
@@ -67,5 +85,7 @@ export function useQuiz(mode: GameMode, limit: number) {
     total: state.order.length,
     result: isAnswered(state) ? state.results[state.index] : undefined,
     results: state.results,
+    /** Whether moving on from the answered question ends the round. */
+    lastQuestion: isAnswered(state) && following(state) >= state.order.length,
   };
 }

@@ -1,27 +1,20 @@
-import {
-  cardAt,
-  GRID_COLUMNS,
-  MNEMONICA,
-  neighbourhood,
-  parsePosition,
-  POSITIONS,
-  positionOf,
-  positionsUpTo,
-} from '@site/src/lib/stack';
+import {GRID_COLUMNS, neighbourhood, parsePosition, POSITIONS, positionsUpTo} from '@site/src/lib/positions';
+import type {Stack} from '@site/src/lib/stacks';
 import {buildChoices} from '@site/src/lib/random';
 import {cardSymbol, parseCard} from '@site/src/lib/cards';
 
 /**
  * Every question and every answer is expressed as a stack position (1..52).
  * The answer kind decides how a position is shown and typed: as a card face or as a number.
+ * Which card sits at a position depends on the memorized deck (`Stack`) being practised.
  */
 export type AnswerKind = 'card' | 'position';
 
 export interface AnswerSpec {
   /** Typed text to position, or null if it is not a valid answer. */
-  parse: (input: string) => number | null;
+  parse: (input: string, stack: Stack) => number | null;
   /** Position as text in this kind: "Q♥" or "11". */
-  format: (position: number) => string;
+  format: (position: number, stack: Stack) => string;
   label: string;
   placeholder: string;
   invalidHint: string;
@@ -29,25 +22,25 @@ export interface AnswerSpec {
 
 export const ANSWERS: Record<AnswerKind, AnswerSpec> = {
   card: {
-    parse: (input) => {
+    parse: (input, stack) => {
       const card = parseCard(input);
-      return card ? positionOf(card) : null;
+      return card ? stack.positionOf(card) : null;
     },
-    format: (position) => cardSymbol(cardAt(position)),
+    format: (position, stack) => cardSymbol(stack.cardAt(position)),
     label: 'Card',
     placeholder: 'e.g. QH, 4s, 10D',
     invalidHint: 'Type a card code like QH, 4S or 10D.',
   },
   position: {
-    parse: parsePosition,
-    format: String,
+    parse: (input) => parsePosition(input),
+    format: (position) => String(position),
     label: 'Position',
     placeholder: '1 – 52',
     invalidHint: 'Type a number from 1 to 52.',
   },
 };
 
-export type ModeId = 'number-to-card' | 'card-to-number' | 'grid' | 'next-card';
+export type ModeId = 'number-to-card' | 'card-to-number' | 'grid' | 'next-card' | 'survival';
 
 /**
  * How a question is shown:
@@ -66,9 +59,11 @@ export interface GameMode {
   answer: AnswerKind;
   question: (target: number) => string;
   /** The fact the player should learn, shown after answering: "Position 11 is Q♥". */
-  explain: (target: number) => string;
+  explain: (target: number, stack: Stack) => string;
   /** Never show stack positions (the mode is about card order only). */
   hidePositions?: boolean;
+  /** Ask in stack order instead of shuffled, and end the round at the first mistake or timeout. */
+  survival?: boolean;
   /** Positions asked when practising 1..limit. Defaults to all of them. */
   targets?: (limit: number) => number[];
   /**
@@ -77,18 +72,35 @@ export interface GameMode {
    */
   context?: (target: number, limit: number, random: () => number) => number[];
   /** Plausible wrong answers for multiple choice. Must not reveal the answer by their pattern. */
-  distractors: (target: number, context: number[]) => number[];
+  distractors: (target: number, context: number[], stack: Stack) => number[];
 }
 
 const around = (target: number, deltas: number[]) => deltas.map((delta) => target + delta);
 
-const sameRank = (target: number) =>
-  MNEMONICA.filter((card) => card[0] === cardAt(target)[0]).map(positionOf);
+const sameRank = (target: number, _context: number[], stack: Stack) =>
+  stack.cards.filter((card) => card[0] === stack.cardAt(target)[0]).map(stack.positionOf);
 
-const symbolAt = (position: number) => cardSymbol(cardAt(position));
+const symbolAt = (position: number, stack: Stack) => cardSymbol(stack.cardAt(position));
 
 /** "Position 11 is Q♥" */
-const positionFact = (target: number) => `Position ${target} is ${symbolAt(target)}`;
+const positionFact = (target: number, stack: Stack) => `Position ${target} is ${symbolAt(target, stack)}`;
+
+/** Also the base of Survival, which differs only in order and ending. */
+const NEXT_CARD: GameMode = {
+  id: 'next-card',
+  title: 'Next Card',
+  description: 'See a card and name the card that follows it in the stack.',
+  prompt: 'next',
+  answer: 'card',
+  hidePositions: true,
+  question: () => 'Which card comes next?',
+  explain: (target, stack) => `${symbolAt(target - 1, stack)} is followed by ${symbolAt(target, stack)}`,
+  // The first card has no predecessor, so it is never the answer.
+  targets: (limit) => positionsUpTo(limit).slice(1),
+  context: (target) => [target - 1],
+  // Skipping a card, or naming the card before the shown one.
+  distractors: (target) => around(target, [1, 2, -2]),
+};
 
 export const MODES: readonly GameMode[] = [
   {
@@ -125,25 +137,24 @@ export const MODES: readonly GameMode[] = [
     // The cards just outside the visible window, and the same grid column one row up and down.
     distractors: (target, context) => [context[0] - 1, context[context.length - 1] + 1, ...around(target, [-GRID_COLUMNS, GRID_COLUMNS])],
   },
+  NEXT_CARD,
   {
-    id: 'next-card',
-    title: 'Next Card',
-    description: 'See a card and name the card that follows it in the stack.',
-    prompt: 'next',
-    answer: 'card',
-    hidePositions: true,
-    question: () => 'Which card comes next?',
-    explain: (target) => `${symbolAt(target - 1)} is followed by ${symbolAt(target)}`,
-    // The first card has no predecessor, so it is never the answer.
-    targets: (limit) => positionsUpTo(limit).slice(1),
-    context: (target) => [target - 1],
-    // Skipping a card, or naming the card before the shown one.
-    distractors: (target) => around(target, [1, 2, -2]),
+    ...NEXT_CARD,
+    id: 'survival',
+    title: 'Survival',
+    description: 'Start at the top of the deck and name every next card. One mistake and the game is over.',
+    survival: true,
   },
 ];
 
 /** Positions a round of `mode` asks when practising 1..limit. */
 export const questionTargets = (mode: GameMode, limit: number) => mode.targets?.(limit) ?? positionsUpTo(limit);
+
+/** What a round practises: a memorized deck, up to a maximum position. */
+export interface Round {
+  stack: Stack;
+  limit: number;
+}
 
 export interface Question {
   target: number;
@@ -156,11 +167,11 @@ export interface Question {
  * Builds the question for `target` when practising positions 1..limit. Wrong choices come from
  * that range too, and from beyond it only when the range is too small to fill four choices.
  */
-export function makeQuestion(mode: GameMode, target: number, limit: number, random: () => number = Math.random): Question {
+export function makeQuestion(mode: GameMode, target: number, {stack, limit}: Round, random: () => number = Math.random): Question {
   const context = mode.context?.(target, limit, random) ?? [];
   const choices = buildChoices({
     answer: target,
-    preferred: mode.distractors(target, context),
+    preferred: mode.distractors(target, context, stack),
     pool: positionsUpTo(limit),
     fallback: POSITIONS,
     exclude: context,

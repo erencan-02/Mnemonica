@@ -1,6 +1,7 @@
 import {describe, expect, it} from 'vitest';
 import {cardName, cardSymbol, parseCard, RANKS, SUITS} from './cards';
-import {cardAt, MNEMONICA, neighbourhood, parsePosition, positionOf, POSITIONS, positionsUpTo} from './stack';
+import {neighbourhood, parseInteger, parsePosition, POSITIONS, positionsUpTo} from './positions';
+import {cyclic, DEFAULT_STACK, defineStack, findStack, listed, STACKS} from './stacks';
 import {buildChoices, shuffle} from './random';
 
 describe('cards', () => {
@@ -28,19 +29,38 @@ describe('cards', () => {
   });
 });
 
-describe('stack', () => {
-  it('contains every card exactly once', () => {
-    const deck = RANKS.flatMap((rank) => SUITS.map((suit) => `${rank}${suit}`));
-    expect([...MNEMONICA].sort()).toEqual(deck.sort());
+describe('stacks', () => {
+  const deck = RANKS.flatMap((rank) => SUITS.map((suit) => `${rank}${suit}`)).sort();
+  const order = (id: string) => findStack(id)!.cards.join(' ');
+
+  it.each(STACKS.map((stack) => [stack.id, stack] as const))('%s contains every card once and maps both ways', (_, stack) => {
+    expect([...stack.cards].sort()).toEqual(deck);
+    POSITIONS.forEach((position) => expect(stack.positionOf(stack.cardAt(position))).toBe(position));
   });
 
-  it('maps positions and cards both ways', () => {
-    expect(cardAt(1)).toBe('4C');
-    expect(cardAt(52)).toBe('9D');
-    expect(positionOf('QH')).toBe(11);
-    POSITIONS.forEach((position) => expect(positionOf(cardAt(position))).toBe(position));
+  it('has unique ids, Mnemonica first as the default', () => {
+    expect(new Set(STACKS.map((stack) => stack.id)).size).toBe(STACKS.length);
+    expect(DEFAULT_STACK.id).toBe('mnemonica');
+    expect(findStack('nope')).toBeUndefined();
   });
 
+  it('knows the published orders', () => {
+    expect(order('mnemonica')).toMatch(/^4C 2H 7D 3C 4H 6D AS 5H 9S 2S QH .* 6C AH 9D$/);
+    expect(DEFAULT_STACK.positionOf('QH')).toBe(11);
+    expect(order('aronson')).toMatch(/^JS KC 5C 2H 9S AS 3H 6C 8D AC .* 2C 9D$/);
+    expect(findStack('aronson')!.positionOf('QH')).toBe(26);
+    expect(order('si-stebbins')).toMatch(/^AC 4H 7S TD KC 3H 6S 9D QC 2H 5S 8D JC AH 4S/);
+    expect(order('eight-kings')).toMatch(/^8C KH 3S TD 2C 7H 9S 5D QC 4H AS 6D JC 8H KS/);
+  });
+
+  it('rejects incomplete or invalid orders', () => {
+    expect(() => defineStack({id: 'x', name: 'x', description: ''}, listed('AS 2S'))).toThrow();
+    expect(() => defineStack({id: 'x', name: 'x', description: ''}, cyclic(() => 'A', ['S']))).toThrow();
+    expect(() => listed('AS ZZ')).toThrow();
+  });
+});
+
+describe('positions', () => {
   it('lists positions up to a limit', () => {
     expect(positionsUpTo(3)).toEqual([1, 2, 3]);
     expect(positionsUpTo(52)).toEqual(POSITIONS);
@@ -78,10 +98,12 @@ describe('stack', () => {
     });
   });
 
-  it('parses positions', () => {
+  it('parses positions and bounded integers', () => {
     expect(parsePosition(' 7 ')).toBe(7);
     expect(parsePosition('52')).toBe(52);
     ['0', '53', '-1', '3.5', 'abc', ''].forEach((input) => expect(parsePosition(input)).toBeNull());
+    expect(parseInteger('300', 1, 300)).toBe(300);
+    expect(parseInteger('301', 1, 300)).toBeNull();
   });
 });
 

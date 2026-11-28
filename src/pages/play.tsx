@@ -4,7 +4,8 @@ import BrowserOnly from '@docusaurus/BrowserOnly';
 import {useLocation} from '@docusaurus/router';
 import {DEFAULT_MODE, findInputStyle, findMode, INPUT_STYLES, MODES, playUrl} from '@site/src/game/modes';
 import {useSettings} from '@site/src/game/useSettings';
-import {STACK_SIZE} from '@site/src/lib/stack';
+import {STACK_SIZE} from '@site/src/lib/positions';
+import {DEFAULT_STACK} from '@site/src/lib/stacks';
 import OptionGroup from '@site/src/components/OptionGroup';
 import Quiz from '@site/src/components/Quiz';
 import styles from './page.module.css';
@@ -14,7 +15,7 @@ function Play() {
   const params = new URLSearchParams(useLocation().search);
   const mode = findMode(params.get('mode')) ?? DEFAULT_MODE;
   const style = findInputStyle(params.get('answer'))?.id ?? INPUT_STYLES[0].id;
-  const {maxPosition} = useSettings();
+  const {stack, maxPosition, timeLimit} = useSettings();
 
   return (
     <>
@@ -22,11 +23,17 @@ function Play() {
         <Heading as="h1">{mode.title}</Heading>
         <p className={styles.subtitle}>
           {mode.description}
-          {maxPosition < STACK_SIZE && (
-            <span className="badge badge--secondary margin-left--sm" title="Change the card limit in the settings">
-              Cards 1–{maxPosition}
-            </span>
-          )}
+          {[
+            stack !== DEFAULT_STACK && stack.name,
+            maxPosition < STACK_SIZE && `Cards 1–${maxPosition}`,
+            timeLimit !== null && `${timeLimit}s per question`,
+          ]
+            .filter(Boolean)
+            .map((badge) => (
+              <span key={String(badge)} className="badge badge--secondary margin-left--sm" title="Change this in the settings">
+                {badge}
+              </span>
+            ))}
         </p>
         <div className={styles.options}>
           <OptionGroup
@@ -39,8 +46,14 @@ function Play() {
           />
         </div>
       </header>
-      {/* Switching the answer style keeps the round; switching the mode or card limit starts a new one. */}
-      <Quiz key={`${mode.id}-${maxPosition}`} mode={mode} style={style} limit={maxPosition} />
+      {/* Switching the answer style or timer keeps the round; switching the mode, deck or card limit starts a new one. */}
+      <Quiz
+        key={`${mode.id}-${stack.id}-${maxPosition}`}
+        mode={mode}
+        style={style}
+        round={{stack, limit: maxPosition}}
+        timeLimit={timeLimit}
+      />
     </>
   );
 }
