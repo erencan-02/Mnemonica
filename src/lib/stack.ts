@@ -1,0 +1,40 @@
+import type {CardCode} from './cards';
+
+/** Juan Tamariz's Mnemonica stack, position 1 (top) to 52. */
+export const MNEMONICA: readonly CardCode[] = [
+  '4C', '2H', '7D', '3C', '4H', '6D', 'AS', '5H', '9S', '2S', 'QH', '3D', 'QC',
+  '8H', '6S', '5S', '9H', 'KC', '2D', 'JH', '3S', '8S', '6H', 'TC', '5D', 'KD',
+  '2C', '3H', '8D', '5C', 'KS', 'JD', '8C', 'TS', 'KH', 'JC', '7S', 'TH', 'AD',
+  '4S', '7H', '4D', 'AC', '9C', 'JS', 'QD', '7C', 'QS', 'TD', '6C', 'AH', '9D',
+];
+
+export const STACK_SIZE = MNEMONICA.length;
+
+/** Width of the classic study grid: 13 rows of 4 cards. */
+export const GRID_COLUMNS = 4;
+
+/** Every position, 1..52. */
+export const POSITIONS: readonly number[] = MNEMONICA.map((_, index) => index + 1);
+
+export const isPosition = (value: number) => Number.isInteger(value) && value >= 1 && value <= STACK_SIZE;
+
+export const cardAt = (position: number): CardCode => MNEMONICA[position - 1];
+
+export const positionOf = (card: CardCode): number => MNEMONICA.indexOf(card) + 1;
+
+/** The four positions sharing a grid row with `position`. */
+export function gridRow(position: number): number[] {
+  const first = Math.floor((position - 1) / GRID_COLUMNS) * GRID_COLUMNS + 1;
+  return Array.from({length: GRID_COLUMNS}, (_, offset) => first + offset);
+}
+
+/** All grid rows, top to bottom. */
+export const GRID_ROWS: readonly number[][] = POSITIONS.filter((p) => p % GRID_COLUMNS === 1).map(gridRow);
+
+/** Parses a typed position ("7", " 52 "), or null if it is not 1..52. */
+export function parsePosition(input: string): number | null {
+  const trimmed = input.trim();
+  if (!/^\d+$/.test(trimmed)) return null;
+  const value = Number(trimmed);
+  return isPosition(value) ? value : null;
+}

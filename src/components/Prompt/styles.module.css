@@ -1,0 +1,21 @@
+.single,
+.grid {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+}
+
+/* Surrounding layouts may shrink prompts by setting --prompt-scale (e.g. previews). */
+.single {
+  --card-width: calc(min(150px, 36vw) * var(--prompt-scale, 1));
+}
+
+.grid {
+  --card-width: calc(min(120px, 20vw) * var(--prompt-scale, 1));
+}
+
+.arrow {
+  font-size: 2rem;
+  color: var(--ifm-color-emphasis-500);
+}
