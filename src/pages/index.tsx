@@ -37,7 +37,8 @@ function ModeCard({mode}: {mode: GameMode}) {
           {mode.title}
         </Heading>
         <p>{mode.description}</p>
-        <Link className="button button--primary button--sm button--block" to={playUrl(mode.id)}>
+        {/* Its stretched click area (see .play) makes the whole card open the mode. */}
+        <Link className={clsx('button button--primary button--sm button--block', styles.play)} to={playUrl(mode.id)}>
           Play
         </Link>
       </div>
