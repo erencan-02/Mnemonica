@@ -1,13 +1,14 @@
 import clsx from 'clsx';
 import Layout from '@theme/Layout';
 import Heading from '@theme/Heading';
-import {INPUT_STYLES, MODES, playUrl} from '@site/src/game/modes';
+import {INPUT_STYLES, makeQuestion, MODES, playUrl, type GameMode} from '@site/src/game/modes';
+import {STACK_SIZE} from '@site/src/lib/stack';
 import OptionGroup from '@site/src/components/OptionGroup';
 import Prompt from '@site/src/components/Prompt';
 import styles from './page.module.css';
 
-/** Position used for the mode previews (Q♥). */
-const PREVIEW_TARGET = 11;
+/** Fixed (non-random, so it renders the same on server and client) preview question per mode, for Q♥ at 11. */
+const previewQuestion = (mode: GameMode) => makeQuestion(mode, 11, STACK_SIZE, () => 0.5);
 
 export default function Home() {
   return (
@@ -28,7 +29,7 @@ export default function Home() {
               </div>
               <div className={clsx('card__body', styles.modeBody)}>
                 <div className={styles.preview} aria-hidden>
-                  <Prompt mode={mode} target={PREVIEW_TARGET} revealed={false} />
+                  <Prompt mode={mode} question={previewQuestion(mode)} revealed={false} />
                 </div>
                 <p>{mode.description}</p>
               </div>

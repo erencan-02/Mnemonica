@@ -1,21 +1,20 @@
-import {gridRow} from '@site/src/lib/stack';
-import type {GameMode} from '@site/src/game/modes';
+import type {GameMode, Question} from '@site/src/game/modes';
 import {AnswerFace, CardGrid, NumberCard, PlayingCard} from '@site/src/components/Cards';
 import styles from './styles.module.css';
 
 interface PromptProps {
   mode: GameMode;
-  target: number;
+  question: Pick<Question, 'target' | 'context'>;
   /** Show the answer next to (or inside) the prompt. */
   revealed: boolean;
 }
 
 /** The visual cue of a question. */
-export default function Prompt({mode, target, revealed}: PromptProps) {
-  if (mode.id === 'grid') {
+export default function Prompt({mode, question: {target, context}, revealed}: PromptProps) {
+  if (context.length > 0) {
     return (
       <div className={styles.grid}>
-        <CardGrid positions={gridRow(target)} hidden={revealed ? undefined : target} />
+        <CardGrid positions={context} hidden={revealed ? undefined : target} />
       </div>
     );
   }

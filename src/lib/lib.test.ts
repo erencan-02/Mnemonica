@@ -1,6 +1,6 @@
 import {describe, expect, it} from 'vitest';
 import {cardName, cardSymbol, parseCard, RANKS, SUITS} from './cards';
-import {cardAt, GRID_ROWS, gridRow, MNEMONICA, parsePosition, positionOf, POSITIONS} from './stack';
+import {cardAt, MNEMONICA, neighbourhood, parsePosition, positionOf, POSITIONS, positionsUpTo} from './stack';
 import {buildChoices, shuffle} from './random';
 
 describe('cards', () => {
@@ -41,10 +41,41 @@ describe('stack', () => {
     POSITIONS.forEach((position) => expect(positionOf(cardAt(position))).toBe(position));
   });
 
-  it('splits the stack into 13 rows of 4', () => {
-    expect(GRID_ROWS).toHaveLength(13);
-    expect(gridRow(11)).toEqual([9, 10, 11, 12]);
-    expect(gridRow(52)).toEqual([49, 50, 51, 52]);
+  it('lists positions up to a limit', () => {
+    expect(positionsUpTo(3)).toEqual([1, 2, 3]);
+    expect(positionsUpTo(52)).toEqual(POSITIONS);
+  });
+
+  describe('neighbourhood', () => {
+    /** Index of `position` in its window for a sequence of random values. */
+    const offsets = (position: number, limit: number) =>
+      [0, 0.25, 0.5, 0.75, 0.999].map((r) => neighbourhood(position, limit, 4, () => r).indexOf(position));
+
+    it('places a middle card at every offset', () => {
+      expect(offsets(11, 52)).toEqual([3, 2, 1, 0, 0]);
+    });
+
+    it('has no left neighbours for the first card and no right neighbours for the last', () => {
+      expect(new Set(offsets(1, 52))).toEqual(new Set([0]));
+      expect(new Set(offsets(2, 52))).toEqual(new Set([0, 1]));
+      expect(new Set(offsets(52, 52))).toEqual(new Set([3]));
+      expect(new Set(offsets(10, 10))).toEqual(new Set([3]));
+    });
+
+    it('always returns consecutive positions within 1..limit containing the card', () => {
+      for (const limit of [1, 3, 4, 10, 52]) {
+        for (const position of positionsUpTo(limit)) {
+          for (const r of [0, 0.3, 0.6, 0.999]) {
+            const window = neighbourhood(position, limit, 4, () => r);
+            expect(window).toHaveLength(Math.min(4, limit));
+            expect(window).toContain(position);
+            expect(window[0]).toBeGreaterThanOrEqual(1);
+            expect(window[window.length - 1]).toBeLessThanOrEqual(limit);
+            window.forEach((p, i) => expect(p).toBe(window[0] + i));
+          }
+        }
+      }
+    });
   });
 
   it('parses positions', () => {
@@ -66,5 +97,13 @@ describe('random', () => {
     expect(choices).toContain(10);
     expect(choices).toEqual(expect.arrayContaining([9, 6]));
     expect(choices).not.toContain(11);
+  });
+
+  it('ignores preferred values outside the pool and uses the fallback only when needed', () => {
+    const small = buildChoices({answer: 2, preferred: [9], pool: [1, 2, 3], fallback: POSITIONS});
+    expect(small).toHaveLength(4);
+    expect(small).toEqual(expect.arrayContaining([1, 2, 3]));
+    const enough = buildChoices({answer: 2, preferred: [9], pool: [1, 2, 3, 4, 5], fallback: POSITIONS});
+    expect(enough.every((c) => c <= 5)).toBe(true);
   });
 });

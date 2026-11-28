@@ -22,14 +22,21 @@ export const cardAt = (position: number): CardCode => MNEMONICA[position - 1];
 
 export const positionOf = (card: CardCode): number => MNEMONICA.indexOf(card) + 1;
 
-/** The four positions sharing a grid row with `position`. */
-export function gridRow(position: number): number[] {
-  const first = Math.floor((position - 1) / GRID_COLUMNS) * GRID_COLUMNS + 1;
-  return Array.from({length: GRID_COLUMNS}, (_, offset) => first + offset);
-}
+/** Positions 1..limit. */
+export const positionsUpTo = (limit: number): number[] => POSITIONS.slice(0, limit);
 
-/** All grid rows, top to bottom. */
-export const GRID_ROWS: readonly number[][] = POSITIONS.filter((p) => p % GRID_COLUMNS === 1).map(gridRow);
+/**
+ * `size` consecutive positions within 1..limit that contain `position`, placed at a random offset:
+ * the position may end up leftmost, rightmost or anywhere in between, except where the
+ * stack (or limit) ends leave no room on one side.
+ */
+export function neighbourhood(position: number, limit: number, size: number, random: () => number = Math.random): number[] {
+  const width = Math.min(size, limit);
+  const firstStart = Math.max(1, position - width + 1);
+  const lastStart = Math.min(position, limit - width + 1);
+  const start = firstStart + Math.floor(random() * (lastStart - firstStart + 1));
+  return Array.from({length: width}, (_, offset) => start + offset);
+}
 
 /** Parses a typed position ("7", " 52 "), or null if it is not 1..52. */
 export function parsePosition(input: string): number | null {

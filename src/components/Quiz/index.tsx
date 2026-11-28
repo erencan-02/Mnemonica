@@ -53,10 +53,11 @@ function Summary({results, onRestart}: {results: Result[]; onRestart: () => void
   );
 }
 
-/** One round over the whole stack in random order. */
-export default function Quiz({mode, style}: {mode: GameMode; style: InputStyle}) {
-  const quiz = useQuiz(mode);
-  if (quiz.finished) return <Summary results={quiz.results} onRestart={quiz.restart} />;
+/** One round over positions 1..limit in random order. */
+export default function Quiz({mode, style, limit}: {mode: GameMode; style: InputStyle; limit: number}) {
+  const quiz = useQuiz(mode, limit);
+  const {question} = quiz;
+  if (!question) return <Summary results={quiz.results} onRestart={quiz.restart} />;
 
   const Answer = ANSWER_COMPONENTS[style];
   return (
@@ -69,10 +70,10 @@ export default function Quiz({mode, style}: {mode: GameMode; style: InputStyle})
       </div>
       <progress className={styles.progress} value={quiz.index} max={quiz.total} />
 
-      <Prompt mode={mode} target={quiz.target} revealed={!!quiz.result} />
-      <p className={styles.question}>{mode.question(quiz.target)}</p>
+      <Prompt mode={mode} question={question} revealed={!!quiz.result} />
+      <p className={styles.question}>{mode.question(question.target)}</p>
       {/* Keyed by question so typed text and hints reset. */}
-      <Answer key={quiz.index} kind={mode.answer} choices={quiz.choices} result={quiz.result} onAnswer={quiz.answer} />
+      <Answer key={quiz.index} kind={mode.answer} choices={question.choices} result={quiz.result} onAnswer={quiz.answer} />
 
       <div className={styles.feedback}>{quiz.result && <Feedback mode={mode} result={quiz.result} onNext={quiz.next} />}</div>
     </div>

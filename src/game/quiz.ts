@@ -1,7 +1,7 @@
 import {useMemo, useReducer} from 'react';
-import {POSITIONS} from '@site/src/lib/stack';
-import {buildChoices, shuffle} from '@site/src/lib/random';
-import type {GameMode} from './modes';
+import {positionsUpTo} from '@site/src/lib/stack';
+import {shuffle} from '@site/src/lib/random';
+import {makeQuestion, type GameMode, type Question} from './modes';
 
 export interface Result {
   target: number;
@@ -18,7 +18,7 @@ export interface QuizState {
 
 export type QuizAction = {type: 'answer'; given: number} | {type: 'next'} | {type: 'restart'};
 
-export const initQuiz = (positions: readonly number[] = POSITIONS): QuizState => ({
+export const initQuiz = (positions: readonly number[]): QuizState => ({
   order: shuffle(positions),
   index: 0,
   results: [],
@@ -40,18 +40,15 @@ export function quizReducer(state: QuizState, action: QuizAction): QuizState {
   }
 }
 
-/** Quiz session for one mode: question order, choices, scoring. */
-export function useQuiz(mode: GameMode) {
-  const [state, dispatch] = useReducer(quizReducer, undefined, () => initQuiz());
+/** Quiz session for one mode over positions 1..limit: question order, choices, scoring. */
+export function useQuiz(mode: GameMode, limit: number) {
+  const [state, dispatch] = useReducer(quizReducer, limit, (max) => initQuiz(positionsUpTo(max)));
   const target = state.order[state.index];
 
-  const choices = useMemo(
-    () =>
-      target === undefined
-        ? []
-        : buildChoices({answer: target, preferred: mode.distractors(target), pool: POSITIONS, exclude: mode.exclude?.(target)}),
+  const question: Question | undefined = useMemo(
+    () => (target === undefined ? undefined : makeQuestion(mode, target, limit)),
     // Re-roll per question, including when the same target comes up again after a restart.
-    [mode, target, state.order],
+    [mode, target, limit, state.order],
   );
 
   // `dispatch` is stable, so are the actions: safe to use as effect dependencies.
@@ -66,14 +63,10 @@ export function useQuiz(mode: GameMode) {
 
   return {
     ...actions,
-    target,
-    choices,
+    question,
     index: state.index,
     total: state.order.length,
     result: isAnswered(state) ? state.results[state.index] : undefined,
     results: state.results,
-    finished: state.index >= state.order.length,
   };
 }
-
-export type Quiz = ReturnType<typeof useQuiz>;

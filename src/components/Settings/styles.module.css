@@ -1,0 +1,147 @@
+/* Round icon button, same look as Docusaurus' colour mode toggle. */
+.trigger {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  color: var(--ifm-navbar-link-color);
+  transition: background 0.2s;
+}
+
+.trigger:hover {
+  background: var(--ifm-color-emphasis-200);
+}
+
+.icon {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.dialog {
+  width: min(26rem, calc(100vw - 2rem));
+  padding: 0;
+  border: none;
+  border-radius: var(--ifm-card-border-radius);
+  color: var(--ifm-font-color-base);
+  background: var(--ifm-background-surface-color);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+}
+
+.dialog::backdrop {
+  background: rgba(0, 0, 0, 0.4);
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1.25rem;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.header h2 {
+  margin: 0;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  cursor: pointer;
+}
+
+.row span,
+.limit > div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.panel small {
+  color: var(--ifm-color-emphasis-700);
+}
+
+.panel small.error {
+  color: var(--ifm-color-danger);
+}
+
+.limit {
+  --card-width: 64px;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem;
+  border-radius: var(--ifm-global-radius);
+  background: var(--ifm-color-emphasis-100);
+}
+
+.limit > div {
+  flex: 1;
+}
+
+.number {
+  width: 5rem;
+  padding: 0.35rem 0.5rem;
+  font-size: 1rem;
+  text-align: center;
+  color: var(--ifm-font-color-base);
+  background: var(--ifm-background-surface-color);
+  border: 2px solid var(--ifm-color-emphasis-300);
+  border-radius: var(--ifm-global-radius);
+}
+
+.number:focus {
+  outline: none;
+  border-color: var(--ifm-color-primary);
+}
+
+.number.invalid {
+  border-color: var(--ifm-color-danger);
+}
+
+/* Toggle switch built on a native checkbox. */
+.switch {
+  appearance: none;
+  position: relative;
+  flex-shrink: 0;
+  width: 2.75rem;
+  height: 1.5rem;
+  margin: 0;
+  border-radius: 1rem;
+  background: var(--ifm-color-emphasis-400);
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.switch::after {
+  content: '';
+  position: absolute;
+  top: 0.2rem;
+  left: 0.2rem;
+  width: 1.1rem;
+  height: 1.1rem;
+  border-radius: 50%;
+  background: white;
+  transition: transform 0.2s;
+}
+
+.switch:checked {
+  background: var(--ifm-color-primary);
+}
+
+.switch:checked::after {
+  transform: translateX(1.25rem);
+}
+
+.switch:focus-visible {
+  outline: 2px solid var(--ifm-color-primary);
+  outline-offset: 2px;
+}

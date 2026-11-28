@@ -1,4 +1,14 @@
-import {cardAt, gridRow, GRID_COLUMNS, isPosition, MNEMONICA, parsePosition, positionOf} from '@site/src/lib/stack';
+import {
+  cardAt,
+  GRID_COLUMNS,
+  MNEMONICA,
+  neighbourhood,
+  parsePosition,
+  POSITIONS,
+  positionOf,
+  positionsUpTo,
+} from '@site/src/lib/stack';
+import {buildChoices} from '@site/src/lib/random';
 import {cardSymbol, parseCard} from '@site/src/lib/cards';
 
 /**
@@ -45,13 +55,16 @@ export interface GameMode {
   description: string;
   answer: AnswerKind;
   question: (target: number) => string;
+  /**
+   * Positions shown face up around the target in the prompt (grid mode), within 1..limit.
+   * Being visible, they are never offered as wrong answers.
+   */
+  context?: (target: number, limit: number, random: () => number) => number[];
   /** Plausible wrong answers for multiple choice. Must not reveal the answer by their pattern. */
-  distractors: (target: number) => number[];
-  /** Positions that must never be offered as wrong answers. */
-  exclude?: (target: number) => number[];
+  distractors: (target: number, context: number[]) => number[];
 }
 
-const offsets = (target: number, deltas: number[]) => deltas.map((d) => target + d).filter(isPosition);
+const around = (target: number, deltas: number[]) => deltas.map((delta) => target + delta);
 
 const sameRank = (target: number) =>
   MNEMONICA.filter((card) => card[0] === cardAt(target)[0]).map(positionOf);
@@ -64,7 +77,7 @@ export const MODES: readonly GameMode[] = [
     answer: 'card',
     question: (target) => `Which card is at position ${target}?`,
     // Neighbouring cards in the stack are the classic mix-ups.
-    distractors: (target) => offsets(target, [-1, 1, -GRID_COLUMNS, GRID_COLUMNS]),
+    distractors: (target) => around(target, [-1, 1, -GRID_COLUMNS, GRID_COLUMNS]),
   },
   {
     id: 'card-to-number',
@@ -78,15 +91,38 @@ export const MODES: readonly GameMode[] = [
   {
     id: 'grid',
     title: 'Grid',
-    description: 'Visualise a row of the 4 × 13 grid and pick the missing card.',
+    description: 'See four neighbouring cards of the stack, one greyed out, and pick the missing card.',
     answer: 'card',
     question: (target) => `Which card is missing at position ${target}?`,
-    // Same column in the rows above and below.
-    distractors: (target) => offsets(target, [-GRID_COLUMNS, GRID_COLUMNS, -2 * GRID_COLUMNS, 2 * GRID_COLUMNS]),
-    // Cards already visible in the row would be giveaways.
-    exclude: gridRow,
+    context: (target, limit, random) => neighbourhood(target, limit, GRID_COLUMNS, random),
+    // The cards just outside the visible window, and the same grid column one row up and down.
+    distractors: (target, context) => [context[0] - 1, context[context.length - 1] + 1, ...around(target, [-GRID_COLUMNS, GRID_COLUMNS])],
   },
 ];
+
+export interface Question {
+  target: number;
+  /** See `GameMode.context`; empty for modes without one. */
+  context: number[];
+  choices: number[];
+}
+
+/**
+ * Builds the question for `target` when practising positions 1..limit. Wrong choices come from
+ * that range too, and from beyond it only when the range is too small to fill four choices.
+ */
+export function makeQuestion(mode: GameMode, target: number, limit: number, random: () => number = Math.random): Question {
+  const context = mode.context?.(target, limit, random) ?? [];
+  const choices = buildChoices({
+    answer: target,
+    preferred: mode.distractors(target, context),
+    pool: positionsUpTo(limit),
+    fallback: POSITIONS,
+    exclude: context,
+    random,
+  });
+  return {target, context, choices};
+}
 
 export const DEFAULT_MODE = MODES[0];
 

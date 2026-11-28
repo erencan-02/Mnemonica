@@ -3,6 +3,8 @@ import Heading from '@theme/Heading';
 import BrowserOnly from '@docusaurus/BrowserOnly';
 import {useLocation} from '@docusaurus/router';
 import {DEFAULT_MODE, findInputStyle, findMode, INPUT_STYLES, MODES, playUrl} from '@site/src/game/modes';
+import {useSettings} from '@site/src/game/useSettings';
+import {STACK_SIZE} from '@site/src/lib/stack';
 import OptionGroup from '@site/src/components/OptionGroup';
 import Quiz from '@site/src/components/Quiz';
 import styles from './page.module.css';
@@ -12,12 +14,20 @@ function Play() {
   const params = new URLSearchParams(useLocation().search);
   const mode = findMode(params.get('mode')) ?? DEFAULT_MODE;
   const style = findInputStyle(params.get('answer'))?.id ?? INPUT_STYLES[0].id;
+  const {maxPosition} = useSettings();
 
   return (
     <>
       <header className={styles.header}>
         <Heading as="h1">{mode.title}</Heading>
-        <p className={styles.subtitle}>{mode.description}</p>
+        <p className={styles.subtitle}>
+          {mode.description}
+          {maxPosition < STACK_SIZE && (
+            <span className="badge badge--secondary margin-left--sm" title="Change the card limit in the settings">
+              Cards 1–{maxPosition}
+            </span>
+          )}
+        </p>
         <div className={styles.options}>
           <OptionGroup
             label="Game mode"
@@ -29,8 +39,8 @@ function Play() {
           />
         </div>
       </header>
-      {/* Switching the answer style keeps the round; switching the mode starts a new one. */}
-      <Quiz key={mode.id} mode={mode} style={style} />
+      {/* Switching the answer style keeps the round; switching the mode or card limit starts a new one. */}
+      <Quiz key={`${mode.id}-${maxPosition}`} mode={mode} style={style} limit={maxPosition} />
     </>
   );
 }
