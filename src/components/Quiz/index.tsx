@@ -10,6 +10,7 @@ import {PENALTY_SECONDS, runTime, useQuiz, type Result} from '@site/src/game/qui
 import {recordKey} from '@site/src/game/records';
 import {useCountdown} from '@site/src/game/useCountdown';
 import {useCues} from '@site/src/game/useCues';
+import {useKeyDown} from '@site/src/game/useKeyDown';
 import {useNow} from '@site/src/game/useNow';
 import {useRecords, useStats} from '@site/src/game/useStored';
 import {addResult} from '@site/src/game/stats';
@@ -227,6 +228,11 @@ export default function Quiz({mode, style, round, timeLimit}: QuizProps) {
   useEffect(() => {
     if (hurry && secondsLeft > 0) cue('tick');
   }, [hurry, secondsLeft, cue]);
+
+  // Enter moves on after answering, wherever the focus is (a focused button handles Enter itself).
+  useKeyDown((event) => {
+    if (event.key === 'Enter' && !(event.target instanceof HTMLButtonElement)) quiz.next();
+  }, !!result);
 
   if (quiz.total === 0) {
     return <p className={clsx('alert alert--warning', styles.quiz)}>This mode needs more cards. Widen the card range in the settings.</p>;
