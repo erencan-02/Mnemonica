@@ -27,6 +27,10 @@ Every quiz mode can be played with either answer style, chosen in the settings:
   questions in a row keeps its place.
 - **Type answer**: type a card code or a number. Card codes are lenient: `QH`, `qh`, `Q♥`, `10S`, `TS`, `1D`/`AD` all work.
 
+**Hints**: stuck on a card answer? **Hint** (or `H`) reveals its colour, then suit, then rank. Each hint
+costs a quarter of the question's point (in Speed Run, a quarter of the 5-second penalty); answers
+with hints show as amber dots, and the statistics record which cards needed them.
+
 A round asks every position in random order (Survival: in stack order) and ends with a review of
 the cards you missed. One dot per question shows your progress. The **Stack** page shows the full
 4 × 13 grid for study.

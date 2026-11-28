@@ -12,7 +12,8 @@ import {
   type Question,
   type Round,
 } from './modes';
-import {initQuiz, PENALTY_SECONDS, quizReducer, runTime, type Result} from './quiz';
+import {initQuiz, PENALTY_SECONDS, quizReducer, runTime, score, type Result} from './quiz';
+import {HINT_COST, HINTS, offersHints, points} from './hints';
 import {parseRecords, recordKey} from './records';
 import {DEFAULT_SETTINGS, parseSettings, practiceRange, selectedStack, timeLimit} from './settings';
 
@@ -196,7 +197,7 @@ describe('quiz reducer', () => {
 
     state = quizReducer(state, {type: 'answer', given: first, at: 3500});
     state = quizReducer(state, {type: 'answer', given: -1, at: 3600}); // second answer is ignored
-    expect(state.results).toEqual([{target: first, context: [], given: first, correct: true, ms: 2500}]);
+    expect(state.results).toEqual([{target: first, context: [], given: first, correct: true, ms: 2500, hints: 0}]);
 
     // The clock restarts when the next question is shown, not when the previous one was answered.
     state = quizReducer(state, {type: 'next', at: 10_000});
@@ -207,13 +208,13 @@ describe('quiz reducer', () => {
     state = quizReducer(state, {type: 'next', at: 12_000});
     const timedOut = state.questions[state.index].target;
     state = quizReducer(state, {type: 'timeout', at: 22_000});
-    expect(state.results[2]).toEqual({target: timedOut, context: [], given: null, correct: false, ms: 10_000});
+    expect(state.results[2]).toEqual({target: timedOut, context: [], given: null, correct: false, ms: 10_000, hints: 0});
     expect(state.index).toBe(3);
     expect(state.askedAt).toBe(22_000);
 
     const fresh = asQuestions([5, 6]);
     state = quizReducer(state, {type: 'restart', questions: fresh, at: 30_000});
-    expect(state).toEqual({questions: fresh, index: 0, results: [], pace: {}, askedAt: 30_000});
+    expect(state).toEqual({questions: fresh, index: 0, results: [], pace: {}, askedAt: 30_000, hints: 0});
   });
 });
 
@@ -244,7 +245,7 @@ describe('survival', () => {
   it('ends on a timeout', () => {
     const state = quizReducer(start(), {type: 'timeout', at: 10});
     expect(state.index).toBe(state.questions.length);
-    expect(state.results).toEqual([{target: 2, context: [1], given: null, correct: false, ms: 10}]);
+    expect(state.results).toEqual([{target: 2, context: [1], given: null, correct: false, ms: 10, hints: 0}]);
   });
 });
 
@@ -263,8 +264,10 @@ describe('speed run', () => {
   });
 
   it('scores the time with a penalty per mistake', () => {
-    const result = (correct: boolean, ms: number): Result => ({target: 2, context: [1], given: correct ? 2 : 3, correct, ms});
+    const result = (correct: boolean, ms: number, hints = 0): Result => ({target: 2, context: [1], given: correct ? 2 : 3, correct, ms, hints});
     expect(runTime([result(true, 1000), result(false, 1500), result(true, 500)])).toBe(3000 + PENALTY_SECONDS * 1000);
+    // Each hint costs a quarter of the penalty.
+    expect(runTime([result(true, 1000, 2)])).toBe(1000 + 0.5 * PENALTY_SECONDS * 1000);
     expect(runTime([])).toBe(0);
   });
 
@@ -345,5 +348,36 @@ describe('steady choice slots in in-order modes', () => {
   it('does not apply to shuffled modes', () => {
     const questions = buildQuestions(mode('next-card'), round(upTo(10)));
     expect(questions.map((q) => q.target).sort((a, b) => a - b)).toEqual(positionsIn(upTo(10)).slice(1));
+  });
+});
+
+describe('hints', () => {
+  it('reveal colour, then suit, then rank', () => {
+    expect(HINTS.map((hint) => hint.reveal('QH'))).toEqual(['Red', '♥ Hearts', 'Queen']);
+    expect(HINTS.map((hint) => hint.reveal('TS'))).toEqual(['Black', '♠ Spades', 'Ten']);
+  });
+
+  it('cost a quarter of the point each; wrong answers score nothing', () => {
+    expect(HINT_COST).toBe(0.25);
+    expect(points({correct: true, hints: 0})).toBe(1);
+    expect(points({correct: true, hints: 3})).toBe(0.25);
+    expect(points({correct: false, hints: 1})).toBe(0);
+  });
+
+  it('are counted per question, up to three, and reset for the next one', () => {
+    let state = initQuiz(asQuestions([5, 6]), {}, 0);
+    for (let i = 0; i < 5; i++) state = quizReducer(state, {type: 'hint'});
+    expect(state.hints).toBe(3);
+    state = quizReducer(state, {type: 'answer', given: 5, at: 100});
+    expect(quizReducer(state, {type: 'hint'})).toBe(state); // no hints after answering
+    expect(state.results[0]).toMatchObject({correct: true, hints: 3});
+    state = quizReducer(state, {type: 'next', at: 200});
+    expect(state.hints).toBe(0);
+    state = quizReducer(state, {type: 'answer', given: 6, at: 300});
+    expect(score(state.results)).toBe(1.25);
+  });
+
+  it('exist for modes answered with a card', () => {
+    expect(MODES.filter(offersHints).map((m) => m.id)).toEqual(['number-to-card', 'grid', 'next-card', 'distance', 'survival', 'speed-run']);
   });
 });

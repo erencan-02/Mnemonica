@@ -80,6 +80,10 @@
   color: var(--ifm-color-emphasis-800);
 }
 
+.hinted {
+  color: var(--ifm-color-warning-darkest);
+}
+
 .legend {
   display: flex;
   flex-wrap: wrap;

@@ -2,11 +2,13 @@ import {useEffect, useRef, useState} from 'react';
 import clsx from 'clsx';
 import Link from '@docusaurus/Link';
 import Heading from '@theme/Heading';
-import {FiClock, FiWatch} from 'react-icons/fi';
+import {FiClock, FiHelpCircle, FiWatch} from 'react-icons/fi';
 import type {Stack} from '@site/src/lib/stacks';
+import type {CardCode} from '@site/src/lib/cards';
 import {formatDuration} from '@site/src/lib/format';
 import {ANSWERS, type GameMode, type InputStyle, type Round} from '@site/src/game/modes';
-import {PENALTY_SECONDS, runTime, useQuiz, type Result} from '@site/src/game/quiz';
+import {penaltyMs, runTime, score, useQuiz, type Result} from '@site/src/game/quiz';
+import {HINT_COST, HINTS, offersHints} from '@site/src/game/hints';
 import {recordKey} from '@site/src/game/records';
 import {useCountdown} from '@site/src/game/useCountdown';
 import {useCues} from '@site/src/game/useCues';
@@ -21,8 +23,15 @@ import styles from './styles.module.css';
 
 const countCorrect = (results: readonly Result[]) => results.filter((result) => result.correct).length;
 
+const countHinted = (results: readonly Result[]) => results.filter((result) => result.hints > 0).length;
+
+const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
+
 const resultState = (result?: Result) =>
-  !result ? 'unanswered' : result.correct ? 'correct' : result.given === null ? 'timed out' : 'wrong';
+  !result ? 'unanswered'
+  : result.correct ? (result.hints > 0 ? `correct with ${plural(result.hints, 'hint')}` : 'correct')
+  : result.given === null ? 'timed out'
+  : 'wrong';
 
 /** One dot per question: green correct, red wrong, grey unanswered; the current one is outlined. */
 function ProgressDots({total, index, results}: {total: number; index: number; results: Result[]}) {
@@ -33,7 +42,11 @@ function ProgressDots({total, index, results}: {total: number; index: number; re
         return (
           <li
             key={i}
-            className={clsx(styles.dot, result && (result.correct ? styles.correct : styles.wrong), i === index && styles.current)}
+            className={clsx(
+              styles.dot,
+              result && (result.correct ? (result.hints > 0 ? styles.hinted : styles.correct) : styles.wrong),
+              i === index && styles.current,
+            )}
             title={`Question ${i + 1}: ${resultState(result)}`}
             aria-current={i === index ? 'step' : undefined}
           />
@@ -59,7 +72,8 @@ function Feedback({
   last?: boolean;
 }) {
   const verdict =
-    result.correct ? 'Correct! '
+    result.correct && result.hints > 0 ? `Correct, with ${plural(result.hints, 'hint')}. `
+    : result.correct ? 'Correct! '
     : result.given === null ? "Time's up! "
     : `Not quite, you answered ${ANSWERS[mode.answer].format(result.given, stack)}. `;
   const tone = result.correct ? 'success' : result.given === null ? 'warning' : 'danger';
@@ -102,7 +116,7 @@ interface RoundProps {
 /** Stopwatch modes: the time with penalties, compared with (and saved as) the personal best. */
 function TimeHeadline({mode, style, round, total, results}: RoundProps) {
   const time = runTime(results);
-  const mistakes = results.length - countCorrect(results);
+  const penalties = results.reduce((total, result) => total + penaltyMs(result), 0);
   const key = recordKey(mode.id, round, style);
   const [records, updateRecords] = useRecords();
   // The best before this run, kept while the new one is saved.
@@ -119,7 +133,7 @@ function TimeHeadline({mode, style, round, total, results}: RoundProps) {
       <p className={styles.score}>{formatDuration(time)}</p>
       <p>
         {countCorrect(results)} of {total} correct
-        {mistakes > 0 && `, including ${mistakes * PENALTY_SECONDS} s of penalties`}
+        {penalties > 0 && `, including ${formatDuration(penalties)} of penalties`}
       </p>
       {previousBest !== undefined && (
         <p className={styles.best}>
@@ -147,15 +161,44 @@ function StreakHeadline({mode, round, total, results}: RoundProps) {
 }
 
 function ScoreHeadline({results}: RoundProps) {
-  const correct = countCorrect(results);
+  const hinted = countHinted(results);
   return (
     <>
       <Heading as="h2">Round complete</Heading>
-      <p className={styles.score}>{Math.round((correct / results.length) * 100)}%</p>
+      <p className={styles.score}>{Math.round((score(results) / results.length) * 100)}%</p>
       <p>
-        {correct} of {results.length} correct
+        {countCorrect(results)} of {results.length} correct
+        {hinted > 0 && `, ${hinted} of them with hints`}
       </p>
     </>
+  );
+}
+
+/** Reveals the answer card bit by bit (colour, suit, rank); each hint costs part of the point. */
+function HintBar({card, used, onHint}: {card: CardCode; used: number; onHint: () => void}) {
+  const left = HINTS.length - used;
+  useKeyDown((event) => {
+    if (event.key === 'h' || event.key === 'H') onHint();
+  }, left > 0);
+
+  return (
+    <div className={styles.hints}>
+      {HINTS.slice(0, used).map((hint) => (
+        <span key={hint.label} className="badge badge--warning" title={hint.label}>
+          {hint.reveal(card)}
+        </span>
+      ))}
+      {left > 0 && (
+        <button
+          type="button"
+          className="button button--sm button--outline button--warning"
+          onClick={onHint}
+          aria-keyshortcuts="H"
+          title={`Reveal the ${HINTS[used].label.toLowerCase()}, for a quarter of this question's point (key H)`}>
+          <FiHelpCircle aria-hidden /> Hint: {HINTS[used].label.toLowerCase()} (−{Math.round(HINT_COST * 100)}%)
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -261,6 +304,9 @@ export default function Quiz({mode, style, round, timeLimit}: QuizProps) {
 
       <Prompt mode={mode} question={question} revealed={!!result} />
       <p className={clsx(styles.question, hurry && styles.hurry)}>{mode.question(question)}</p>
+      {offersHints(mode) && !result && (
+        <HintBar card={round.stack.cardAt(question.target)} used={quiz.hints} onHint={quiz.hint} />
+      )}
       {/* Keyed by question so typed text and hints reset. */}
       <Answer
         key={quiz.index}

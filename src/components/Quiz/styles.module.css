@@ -54,6 +54,11 @@
   background: var(--ifm-color-success);
 }
 
+.dot.hinted {
+  border-color: var(--ifm-color-warning-dark);
+  background: var(--ifm-color-warning);
+}
+
 .dot.wrong {
   border-color: var(--ifm-color-danger-dark);
   background: var(--ifm-color-danger);
@@ -128,4 +133,20 @@
 .best {
   margin: -0.5rem 0 0;
   color: var(--ifm-color-emphasis-700);
+}
+
+/* Hint button and the hints revealed so far. */
+.hints {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  margin-top: -0.5rem;
+}
+
+.hints .button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
 }

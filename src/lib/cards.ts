@@ -22,8 +22,19 @@ const SUIT_ALIASES: Record<string, Suit> = {'♠': 'S', '♥': 'H', '♣': 'C', 
 const rankOf = (card: CardCode) => card[0] as Rank;
 const suitOf = (card: CardCode) => card[1] as Suit;
 
+/** "Queen" */
+export const rankName = (card: CardCode) => RANK_NAMES[rankOf(card)];
+
+/** "Hearts" */
+export const suitName = (card: CardCode) => SUIT_NAMES[suitOf(card)];
+
+/** "♥" */
+export const suitSymbol = (card: CardCode) => SUIT_SYMBOLS[suitOf(card)];
+
+export const isRed = (card: CardCode) => suitOf(card) === 'H' || suitOf(card) === 'D';
+
 /** "Queen of Hearts" */
-export const cardName = (card: CardCode) => `${RANK_NAMES[rankOf(card)]} of ${SUIT_NAMES[suitOf(card)]}`;
+export const cardName = (card: CardCode) => `${rankName(card)} of ${suitName(card)}`;
 
 /** "Q♥", "10♠" */
 export const cardSymbol = (card: CardCode) => {

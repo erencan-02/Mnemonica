@@ -1,7 +1,7 @@
 import {describe, expect, it} from 'vitest';
-import {accuracy, addResult, averageMs, heatColor, parseStats, resetDeck, totals, weakest, type Stats} from './stats';
+import {accuracy, addResult, averageMs, heatColor, parseStats, resetDeck, scoreShare, totals, weakest, type Stats} from './stats';
 
-const answer = (target: number, correct: boolean, ms: number) => ({target, correct, ms});
+const answer = (target: number, correct: boolean, ms: number, hints = 0) => ({target, correct, ms, hints});
 
 describe('statistics', () => {
   it('counts answers per deck and position', () => {
@@ -9,10 +9,10 @@ describe('statistics', () => {
     stats = addResult(stats, 'mnemonica', answer(11, true, 2000));
     stats = addResult(stats, 'mnemonica', answer(11, false, 4000));
     stats = addResult(stats, 'aronson', answer(11, true, 1000));
-    expect(stats.mnemonica[11]).toEqual({attempts: 2, correct: 1, ms: 6000});
+    expect(stats.mnemonica[11]).toEqual({attempts: 2, correct: 1, points: 1, hinted: 0, ms: 6000});
     expect(accuracy(stats.mnemonica[11])).toBe(0.5);
     expect(averageMs(stats.mnemonica[11])).toBe(3000);
-    expect(stats.aronson[11]).toEqual({attempts: 1, correct: 1, ms: 1000});
+    expect(stats.aronson[11]).toEqual({attempts: 1, correct: 1, points: 1, hinted: 0, ms: 1000});
   });
 
   it('adds up a deck and resets only that deck', () => {
@@ -20,8 +20,8 @@ describe('statistics', () => {
     stats = addResult(stats, 'mnemonica', answer(1, true, 1000));
     stats = addResult(stats, 'mnemonica', answer(2, false, 3000));
     stats = addResult(stats, 'aronson', answer(1, true, 500));
-    expect(totals(stats.mnemonica)).toEqual({attempts: 2, correct: 1, ms: 4000});
-    expect(totals(undefined)).toEqual({attempts: 0, correct: 0, ms: 0});
+    expect(totals(stats.mnemonica)).toEqual({attempts: 2, correct: 1, points: 1, hinted: 0, ms: 4000});
+    expect(totals(undefined)).toEqual({attempts: 0, correct: 0, points: 0, hinted: 0, ms: 0});
     expect(resetDeck(stats, 'mnemonica')).toEqual({aronson: stats.aronson});
   });
 
@@ -36,6 +36,17 @@ describe('statistics', () => {
     expect(weakest(undefined)).toEqual([]);
   });
 
+  it('records which cards needed hints, and scores them lower', () => {
+    let stats: Stats = {};
+    stats = addResult(stats, 'm', answer(4, true, 1000, 2));
+    stats = addResult(stats, 'm', answer(4, true, 1000));
+    expect(stats.m[4]).toEqual({attempts: 2, correct: 2, points: 1.5, hinted: 1, ms: 2000});
+    expect(scoreShare(stats.m[4])).toBe(0.75);
+    // A right answer with hints counts as weaker than one without.
+    stats = addResult(stats, 'm', answer(9, true, 1000));
+    expect(weakest(stats.m)).toEqual([4, 9]);
+  });
+
   it('colours from red to green', () => {
     expect(heatColor(0)).toBe('hsl(0 70% 42%)');
     expect(heatColor(0.5)).toBe('hsl(60 70% 42%)');
@@ -48,7 +59,10 @@ describe('statistics', () => {
       mnemonica: {11: {attempts: 2, correct: 1, ms: 10}, 99: {attempts: 1, correct: 1, ms: 1}, 3: {attempts: 1, correct: 2, ms: 1}},
       broken: 'x',
     });
-    expect(parseStats(stored)).toEqual({mnemonica: {11: {attempts: 2, correct: 1, ms: 10}}});
+    // Tallies stored before hints existed count as hint-free.
+    expect(parseStats(stored)).toEqual({mnemonica: {11: {attempts: 2, correct: 1, points: 1, hinted: 0, ms: 10}}});
+    const withHints = JSON.stringify({m: {5: {attempts: 2, correct: 2, points: 1.5, hinted: 1, ms: 9}, 6: {attempts: 1, correct: 1, points: 2, hinted: 0, ms: 1}}});
+    expect(parseStats(withHints)).toEqual({m: {5: {attempts: 2, correct: 2, points: 1.5, hinted: 1, ms: 9}}});
     expect(parseStats('nope')).toEqual({});
     expect(parseStats(null)).toEqual({});
   });

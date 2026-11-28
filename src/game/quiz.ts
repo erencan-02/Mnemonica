@@ -1,5 +1,6 @@
 import {useMemo, useReducer} from 'react';
 import {buildQuestions, type Facts, type GameMode, type Pace, type Question, type Round} from './modes';
+import {HINTS, points} from './hints';
 
 /** The outcome of one question, with the question as it was asked. */
 export interface Result extends Facts {
@@ -8,6 +9,8 @@ export interface Result extends Facts {
   correct: boolean;
   /** Milliseconds from showing the question to the answer. */
   ms: number;
+  /** Hints used before answering (see hints.ts). */
+  hints: number;
 }
 
 export interface QuizState {
@@ -18,12 +21,15 @@ export interface QuizState {
   pace: Pace;
   /** When the current question was shown (ms timestamp). */
   askedAt: number;
+  /** Hints used so far on the current question. */
+  hints: number;
 }
 
 /** Actions carry the time they happen (`at`), which keeps the reducer pure. */
 export type QuizAction =
   | {type: 'answer'; given: number; at: number}
   | {type: 'timeout'; at: number}
+  | {type: 'hint'}
   | {type: 'next'; at: number}
   /** Starts over with freshly built questions (building them is random, so it happens outside the reducer). */
   | {type: 'restart'; questions: Question[]; at: number};
@@ -34,6 +40,7 @@ export const initQuiz = (questions: Question[], pace: Pace = {}, at = 0): QuizSt
   results: [],
   pace,
   askedAt: at,
+  hints: 0,
 });
 
 const isAnswered = (state: QuizState) => state.results.length > state.index;
@@ -44,14 +51,14 @@ const following = (state: QuizState) =>
 
 const record = (state: QuizState, given: number | null, at: number): QuizState => {
   const {target, context} = state.questions[state.index];
-  const result = {target, context, given, correct: given === target, ms: at - state.askedAt};
+  const result = {target, context, given, correct: given === target, ms: at - state.askedAt, hints: state.hints};
   return {...state, results: [...state.results, result]};
 };
 
 /** Records the answer and moves straight on, without waiting for "next". */
 const recordAndAdvance = (state: QuizState, given: number | null, at: number): QuizState => {
   const answered = record(state, given, at);
-  return {...answered, index: following(answered), askedAt: at};
+  return {...answered, index: following(answered), askedAt: at, hints: 0};
 };
 
 export function quizReducer(state: QuizState, action: QuizAction): QuizState {
@@ -64,17 +71,25 @@ export function quizReducer(state: QuizState, action: QuizAction): QuizState {
     case 'timeout':
       // Counts as wrong and moves straight on.
       return isAnswered(state) ? state : recordAndAdvance(state, null, action.at);
+    case 'hint':
+      return isAnswered(state) || state.hints >= HINTS.length ? state : {...state, hints: state.hints + 1};
     case 'next':
-      return isAnswered(state) ? {...state, index: following(state), askedAt: action.at} : state;
+      return isAnswered(state) ? {...state, index: following(state), askedAt: action.at, hints: 0} : state;
   }
 }
 
-/** Seconds added to a stopwatch run per wrong (or timed-out) answer. */
+/** Seconds added to a stopwatch run per point lost: a wrong answer adds all of it, each hint a share. */
 export const PENALTY_SECONDS = 5;
+
+/** Penalty of one result in ms. */
+export const penaltyMs = (result: Result) => (1 - points(result)) * PENALTY_SECONDS * 1000;
 
 /** A stopwatch run's score: answer time plus penalties, in ms. Lower is better. */
 export const runTime = (results: readonly Result[]) =>
-  results.reduce((total, result) => total + result.ms + (result.correct ? 0 : PENALTY_SECONDS * 1000), 0);
+  results.reduce((total, result) => total + result.ms + penaltyMs(result), 0);
+
+/** Total score of a round: one point per right answer, less what hints cost. */
+export const score = (results: readonly Result[]) => results.reduce((total, result) => total + points(result), 0);
 
 /** Quiz session for one mode and round: questions, progress, scoring. */
 export function useQuiz(mode: GameMode, round: Round) {
@@ -88,6 +103,7 @@ export function useQuiz(mode: GameMode, round: Round) {
     () => ({
       answer: (given: number) => dispatch({type: 'answer', given, at: Date.now()}),
       timeout: () => dispatch({type: 'timeout', at: Date.now()}),
+      hint: () => dispatch({type: 'hint'}),
       next: () => dispatch({type: 'next', at: Date.now()}),
       restart: () => dispatch({type: 'restart', questions: buildQuestions(mode, {stack, range}), at: Date.now()}),
     }),
@@ -102,6 +118,8 @@ export function useQuiz(mode: GameMode, round: Round) {
     result: isAnswered(state) ? state.results[state.index] : undefined,
     results: state.results,
     askedAt: state.askedAt,
+    /** Hints used so far on the current question. */
+    hints: state.hints,
     /** Whether moving on from the answered question ends the round. */
     lastQuestion: isAnswered(state) && following(state) >= state.questions.length,
   };
