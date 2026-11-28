@@ -63,6 +63,18 @@
   transition: border-color 0.2s, box-shadow 0.2s;
 }
 
+.mode {
+  position: relative;
+  cursor: pointer;
+}
+
+/* "Stretched link": the Play link's click area covers the whole card. */
+.play::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
 .mode:hover {
   border-color: var(--ifm-color-primary);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
