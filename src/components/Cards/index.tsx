@@ -57,11 +57,16 @@ export function AnswerFace({kind, position}: {kind: AnswerKind; position: number
   return kind === 'card' ? <PlayingCard position={position} /> : <NumberCard position={position} />;
 }
 
-/** A card with its stack position printed above it, as in the study grid. */
-export function LabeledCard({position, hidden = false}: {position: number; hidden?: boolean}) {
+/**
+ * A card with its stack position printed above it, as in the study grid. With `labelHidden` the
+ * position is not shown yet, but its space is kept, so revealing it later does not move anything.
+ */
+export function LabeledCard({position, hidden = false, labelHidden = false}: {position: number; hidden?: boolean; labelHidden?: boolean}) {
   return (
     <figure className={styles.labeled}>
-      <figcaption className={styles.caption}>{position}</figcaption>
+      <figcaption className={clsx(styles.caption, labelHidden && styles.captionHidden)} aria-hidden={labelHidden}>
+        {position}
+      </figcaption>
       {hidden ? <HiddenCard /> : <PlayingCard position={position} />}
     </figure>
   );

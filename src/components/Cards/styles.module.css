@@ -56,6 +56,10 @@
   color: var(--ifm-color-emphasis-700);
 }
 
+.captionHidden {
+  visibility: hidden;
+}
+
 .grid {
   display: grid;
   grid-template-columns: repeat(4, auto);

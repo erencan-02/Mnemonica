@@ -1,6 +1,6 @@
 import type {ReactNode} from 'react';
 import {distanceOf, type Facts, type GameMode} from '@site/src/game/modes';
-import {AnswerFace, CardGrid, HiddenCard, NumberCard, PlayingCard} from '@site/src/components/Cards';
+import {AnswerFace, CardGrid, HiddenCard, LabeledCard, NumberCard, PlayingCard} from '@site/src/components/Cards';
 import styles from './styles.module.css';
 
 interface PromptProps {
@@ -39,13 +39,18 @@ export default function Prompt({mode, question, revealed}: PromptProps) {
       return <Arrow from={<PlayingCard position={target} />} to={answer} />;
     case 'ahead': {
       const distance = distanceOf(question);
-      return (
-        <Arrow
-          from={<PlayingCard position={context[0]} />}
-          to={answer ?? <HiddenCard />}
-          label={distance > 1 ? `+${distance}` : undefined}
-        />
-      );
+      const label = distance > 1 ? `+${distance}` : undefined;
+      if (mode.revealPositions) {
+        // Positions appear above both cards once answered.
+        return (
+          <Arrow
+            from={<LabeledCard position={context[0]} labelHidden={!revealed} />}
+            to={<LabeledCard position={target} hidden={!revealed} labelHidden={!revealed} />}
+            label={label}
+          />
+        );
+      }
+      return <Arrow from={<PlayingCard position={context[0]} />} to={answer ?? <HiddenCard />} label={label} />;
     }
     case 'window':
       return (

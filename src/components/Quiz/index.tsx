@@ -256,7 +256,14 @@ export default function Quiz({mode, style, round, timeLimit}: QuizProps) {
       <Prompt mode={mode} question={question} revealed={!!result} />
       <p className={clsx(styles.question, hurry && styles.hurry)}>{mode.question(question)}</p>
       {/* Keyed by question so typed text and hints reset. */}
-      <Answer key={quiz.index} kind={mode.answer} choices={question.choices} result={result} onAnswer={quiz.answer} />
+      <Answer
+        key={quiz.index}
+        kind={mode.answer}
+        choices={question.choices}
+        result={result}
+        revealPositions={mode.revealPositions}
+        onAnswer={quiz.answer}
+      />
 
       <div className={styles.feedback}>
         {result ? (

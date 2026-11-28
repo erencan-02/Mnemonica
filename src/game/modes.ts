@@ -79,8 +79,10 @@ export interface GameMode {
   question: (facts: Facts) => string;
   /** The fact the player should learn, shown after answering: "Position 11 is Q♥". */
   explain: (facts: Facts, stack: Stack) => string;
-  /** Never show stack positions (the mode is about card order only). */
+  /** Never show stack positions (the mode is about card order only)... */
   hidePositions?: boolean;
+  /** ...except on the cards once a question is answered. */
+  revealPositions?: boolean;
   pace?: Pace;
   /** Left out of the home page menu (still playable through its /play link). */
   unlisted?: boolean;
@@ -119,6 +121,7 @@ const NEXT_CARD: GameMode = {
   prompt: 'ahead',
   answer: 'card',
   hidePositions: true,
+  revealPositions: true,
   question: () => 'Which card comes next?',
   explain: ({target, context}, stack) => `${symbolAt(context[0], stack)} is followed by ${symbolAt(target, stack)}`,
   // The first card of the range has no predecessor in it, so it is never the answer.
