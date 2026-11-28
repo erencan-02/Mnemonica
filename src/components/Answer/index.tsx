@@ -2,7 +2,7 @@ import {useEffect, useState, type ComponentType, type FormEvent} from 'react';
 import clsx from 'clsx';
 import {ANSWERS, type AnswerKind, type InputStyle} from '@site/src/game/modes';
 import type {Result} from '@site/src/game/quiz';
-import {AnswerFace} from '@site/src/components/Cards';
+import {AnswerFace, LabeledCard} from '@site/src/components/Cards';
 import {useStack} from '@site/src/game/useSettings';
 import styles from './styles.module.css';
 
@@ -11,11 +11,13 @@ export interface AnswerProps {
   choices: number[];
   /** Set once the question has been answered. */
   result?: Result;
+  /** Show each option's stack position once answered (see `GameMode.revealPositions`). */
+  revealPositions?: boolean;
   onAnswer: (position: number) => void;
 }
 
 /** Four visual options; keys 1–4 pick one. */
-function ChoiceAnswer({kind, choices, result, onAnswer}: AnswerProps) {
+function ChoiceAnswer({kind, choices, result, revealPositions = false, onAnswer}: AnswerProps) {
   useEffect(() => {
     if (result) return undefined;
     const onKey = (event: KeyboardEvent) => {
@@ -40,7 +42,11 @@ function ChoiceAnswer({kind, choices, result, onAnswer}: AnswerProps) {
           disabled={!!result}
           aria-keyshortcuts={String(index + 1)}
           onClick={() => onAnswer(position)}>
-          <AnswerFace kind={kind} position={position} />
+          {revealPositions && kind === 'card' ? (
+            <LabeledCard position={position} labelHidden={!result} />
+          ) : (
+            <AnswerFace kind={kind} position={position} />
+          )}
           <kbd className={styles.key}>{index + 1}</kbd>
         </button>
       ))}

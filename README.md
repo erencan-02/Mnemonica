@@ -12,7 +12,7 @@ styled after the Mnemonica pages on [motlin.com](https://github.com/motlin/motli
 | **Number → Card** | A card back with a position number | The card at that position |
 | **Card → Number** | A card face | Its position (1–52) |
 | **Grid** (not in the menu, open `play?mode=grid`) | Four neighbouring cards of the stack, one greyed out at a random place | The missing card |
-| **Next Card** | A random card and a greyed-out card after it (no positions shown) | The card that follows |
+| **Next Card** | A random card and a greyed-out card after it (positions appear on the cards once answered) | The card that follows |
 | **Distance** | A card, an arrow labelled with a count (+2 to +10) and a greyed-out card | The card that many places further on |
 | **Survival** | The first card of the range, then each next one in order (moves on by itself) | The next card, until the first mistake |
 | **Speed Run** | The same, against a stopwatch; each mistake adds 5 seconds | Every next card as fast as possible; the best time is kept per deck, range and answer style |
