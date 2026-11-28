@@ -57,23 +57,25 @@ export function parseStats(raw: string | null): Stats {
   );
 }
 
-/** Counts one answer. */
-export function addResult(stats: Stats, deck: string, result: Pick<Result, 'target' | 'correct' | 'ms' | 'hints'>): Stats {
-  const positions = stats[deck] ?? {};
-  const tally = positions[result.target] ?? EMPTY;
-  return {
-    ...stats,
-    [deck]: {
-      ...positions,
-      [result.target]: {
-        attempts: tally.attempts + 1,
-        correct: tally.correct + (result.correct ? 1 : 0),
-        points: tally.points + points(result),
-        hinted: tally.hinted + (result.hints > 0 ? 1 : 0),
-        ms: tally.ms + result.ms,
-      },
-    },
-  };
+/**
+ * Counts one answer towards every position of its solution: a single-card answer towards that card,
+ * a selection (e.g. the four Queens) towards each card in it, right if it was picked.
+ */
+export function addResult(stats: Stats, deck: string, result: Pick<Result, 'solution' | 'given' | 'correct' | 'ms' | 'hints'>): Stats {
+  const single = result.solution.length === 1;
+  const positions = {...(stats[deck] ?? {})};
+  for (const position of result.solution) {
+    const tally = positions[position] ?? EMPTY;
+    const correct = single ? result.correct : (result.given ?? []).includes(position);
+    positions[position] = {
+      attempts: tally.attempts + 1,
+      correct: tally.correct + (correct ? 1 : 0),
+      points: tally.points + (single ? points(result) : correct ? 1 : 0),
+      hinted: tally.hinted + (result.hints > 0 ? 1 : 0),
+      ms: tally.ms + result.ms / result.solution.length,
+    };
+  }
+  return {...stats, [deck]: positions};
 }
 
 /** Forgets one deck's statistics. */

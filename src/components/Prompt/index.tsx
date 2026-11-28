@@ -1,5 +1,7 @@
 import type {ReactNode} from 'react';
+import {suitIndex} from '@site/src/lib/cards';
 import {distanceOf, type Facts, type GameMode} from '@site/src/game/modes';
+import {useStack} from '@site/src/game/useSettings';
 import {AnswerFace, CardGrid, HiddenCard, LabeledCard, NumberCard, PlayingCard} from '@site/src/components/Cards';
 import styles from './styles.module.css';
 
@@ -29,7 +31,8 @@ function Arrow({from, to, label}: {from: ReactNode; to?: ReactNode; label?: stri
 
 /** The visual cue of a question. */
 export default function Prompt({mode, question, revealed}: PromptProps) {
-  const {target, context} = question;
+  const {target, context, solution} = question;
+  const stack = useStack();
   const answer = revealed ? <AnswerFace kind={mode.answer} position={target} /> : undefined;
 
   switch (mode.prompt) {
@@ -58,5 +61,16 @@ export default function Prompt({mode, question, revealed}: PromptProps) {
           <CardGrid positions={context} hidden={revealed ? undefined : target} />
         </div>
       );
+    case 'set': {
+      // Suit order, so the order of the cards says nothing about their positions.
+      const bySuit = [...solution].sort((a, b) => suitIndex(stack.cardAt(a)) - suitIndex(stack.cardAt(b)));
+      return (
+        <div className={styles.grid}>
+          <CardGrid positions={bySuit} renderCard={(position) => <LabeledCard position={position} labelHidden={!revealed} />} />
+        </div>
+      );
+    }
+    case 'none':
+      return null;
   }
 }

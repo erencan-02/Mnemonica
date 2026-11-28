@@ -33,6 +33,9 @@ export const suitSymbol = (card: CardCode) => SUIT_SYMBOLS[suitOf(card)];
 
 export const isRed = (card: CardCode) => suitOf(card) === 'H' || suitOf(card) === 'D';
 
+/** Index of the card's suit in `SUITS`, for sorting by suit. */
+export const suitIndex = (card: CardCode) => SUITS.indexOf(suitOf(card));
+
 /** "Queen of Hearts" */
 export const cardName = (card: CardCode) => `${rankName(card)} of ${suitName(card)}`;
 

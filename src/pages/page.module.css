@@ -47,16 +47,16 @@
   }
 }
 
+/*
+ * Everything inside a card is sized relative to the card (cqi: 1% of its width), so it fits any square.
+ * The card is the size container; its padding and spacing sit on .modeInner, because cqi on the
+ * container itself would measure the container above it.
+ */
 .mode {
   /* Square; overflow: hidden keeps content from stretching it. */
   aspect-ratio: 1;
   container-type: inline-size;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  padding: 0.9rem;
+  padding: 0;
   overflow: hidden;
   text-align: center;
   border: 1px solid var(--ifm-color-emphasis-300);
@@ -80,6 +80,16 @@
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
 }
 
+.modeInner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3cqi;
+  height: 100%;
+  padding: 5cqi;
+}
+
 .modeTitle {
   margin: 0;
   /* One line in any square: shrinks with the card's width. */
@@ -92,22 +102,35 @@
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 0.4rem;
+  gap: 2.5cqi;
   width: 100%;
 }
 
+/* The description only where the card has room for it; it is always the card's tooltip too. */
 .modeBody p {
+  display: none;
   margin: 0;
-  font-size: 0.85rem;
+  font-size: min(0.85rem, 5.2cqi);
   line-height: 1.35;
   color: var(--ifm-color-emphasis-700);
 }
 
+@container (min-width: 230px) {
+  .modeBody p {
+    display: block;
+  }
+}
+
+.modeBody .play {
+  padding-block: min(0.35rem, 2cqi);
+  font-size: min(0.8rem, 6cqi);
+}
+
 .preview {
-  /* The grid preview has four cards side by side, so it gets its own, smaller scale. */
-  --prompt-scale: 0.36;
-  --prompt-grid-scale: 0.33;
-  --card-gap: 0.25rem;
+  --prompt-card-width: 17cqi;
+  --prompt-grid-card-width: 14cqi;
+  --prompt-arrow-size: 8cqi;
+  --card-gap: 2cqi;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -115,10 +138,14 @@
 }
 
 .preview > * {
-  gap: 0.4rem;
+  gap: 3cqi;
 }
 
-/* Small squares (phones, short windows): smaller previews, description only as the card's tooltip. */
+/* Prompt captions (positions above cards) scaled with the card too. */
+.preview figcaption {
+  font-size: min(0.85rem, 5cqi);
+}
+
 @media (max-width: 600px), (max-height: 700px) {
   .header {
     margin-bottom: 0.75rem;
@@ -126,19 +153,6 @@
 
   .modes {
     --gap: 0.6rem;
-  }
-
-  .mode {
-    gap: 0.3rem;
-    padding: 0.5rem;
-  }
-
-  .preview {
-    --prompt-scale: 0.26;
-  }
-
-  .modeBody p {
-    display: none;
   }
 }
 
