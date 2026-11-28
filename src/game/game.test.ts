@@ -1,7 +1,17 @@
 import {describe, expect, it} from 'vitest';
 import {FULL_RANGE, POSITIONS, positionsIn, type Range} from '@site/src/lib/positions';
 import {DEFAULT_STACK, findStack, STACKS} from '@site/src/lib/stacks';
-import {ANSWERS, buildQuestions, distanceOf, makeQuestion, MODES, questionTargets, type Question, type Round} from './modes';
+import {
+  ANSWERS,
+  buildQuestions,
+  distanceOf,
+  keepAnswersInPlace,
+  makeQuestion,
+  MODES,
+  questionTargets,
+  type Question,
+  type Round,
+} from './modes';
 import {initQuiz, PENALTY_SECONDS, quizReducer, runTime, type Result} from './quiz';
 import {parseRecords, recordKey} from './records';
 import {DEFAULT_SETTINGS, parseSettings, practiceRange, selectedStack, timeLimit} from './settings';
@@ -263,5 +273,47 @@ describe('speed run', () => {
     expect(parseRecords('{"a":1234,"b":-1,"c":"x"}')).toEqual({a: 1234});
     expect(parseRecords('broken')).toEqual({});
     expect(parseRecords(null)).toEqual({});
+  });
+});
+
+describe('steady answer slots in in-order modes', () => {
+  const question = (target: number, choices: number[]): Question => ({target, context: [target - 1], choices});
+
+  it('moves an answer that was already offered into the same slot, swapping with what was there', () => {
+    const kept = keepAnswersInPlace([question(2, [9, 3, 2, 5]), question(3, [3, 7, 8, 4])]);
+    expect(kept[0].choices).toEqual([9, 3, 2, 5]);
+    expect(kept[1].choices).toEqual([7, 3, 8, 4]); // 3 stays in slot 2, 7 takes its old slot
+  });
+
+  it('leaves questions alone when their answer was not offered before', () => {
+    const questions = [question(2, [9, 2, 6, 5]), question(3, [3, 7, 8, 4])];
+    expect(keepAnswersInPlace(questions)).toEqual(questions);
+  });
+
+  it('only pins the answer: other repeated cards may move', () => {
+    const kept = keepAnswersInPlace([question(2, [4, 3, 2, 5]), question(3, [5, 4, 3, 6])]);
+    expect(kept[1].choices[1]).toBe(3);
+    expect(kept[1].choices).toEqual([5, 3, 4, 6]);
+  });
+
+  it.each(['survival', 'speed-run'])('holds for every %s round, whatever the shuffle', (id) => {
+    for (let seed = 1; seed <= 200; seed++) {
+      let state = seed;
+      const random = () => ((state = (state * 16807) % 2147483647) - 1) / 2147483646;
+      const questions = buildQuestions(mode(id), round(FULL_RANGE), random);
+      expect(questions.map((q) => q.target)).toEqual(positionsIn(FULL_RANGE).slice(1));
+      questions.forEach((q, i) => {
+        expect(q.choices).toHaveLength(4);
+        expect(new Set(q.choices).size).toBe(4);
+        expect(q.choices).toContain(q.target);
+        const slot = i > 0 ? questions[i - 1].choices.indexOf(q.target) : -1;
+        if (slot >= 0) expect(q.choices[slot]).toBe(q.target);
+      });
+    }
+  });
+
+  it('does not apply to shuffled modes', () => {
+    const questions = buildQuestions(mode('next-card'), round(upTo(10)));
+    expect(questions.map((q) => q.target).sort((a, b) => a - b)).toEqual(positionsIn(upTo(10)).slice(1));
   });
 });
