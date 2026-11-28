@@ -61,14 +61,14 @@ export function quizReducer(state: QuizState, action: QuizAction): QuizState {
 }
 
 /** Quiz session for one mode and round: question order, choices, scoring. */
-export function useQuiz(mode: GameMode, {stack, limit}: Round) {
-  const [state, dispatch] = useReducer(quizReducer, undefined, () => initQuiz(questionTargets(mode, limit), mode.survival));
+export function useQuiz(mode: GameMode, {stack, range}: Round) {
+  const [state, dispatch] = useReducer(quizReducer, undefined, () => initQuiz(questionTargets(mode, range), mode.survival));
   const target = state.order[state.index];
 
   const question: Question | undefined = useMemo(
-    () => (target === undefined ? undefined : makeQuestion(mode, target, {stack, limit})),
+    () => (target === undefined ? undefined : makeQuestion(mode, target, {stack, range})),
     // Re-roll per question, including when the same target comes up again after a restart.
-    [mode, target, stack, limit, state.order],
+    [mode, target, stack, range, state.order],
   );
 
   // `dispatch` is stable, so are the actions: safe to use as effect dependencies.

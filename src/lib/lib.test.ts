@@ -1,6 +1,6 @@
 import {describe, expect, it} from 'vitest';
 import {cardName, cardSymbol, parseCard, RANKS, SUITS} from './cards';
-import {neighbourhood, parseInteger, parsePosition, POSITIONS, positionsUpTo} from './positions';
+import {FULL_RANGE, isFullRange, neighbourhood, parseInteger, parsePosition, POSITIONS, positionsIn, type Range} from './positions';
 import {cyclic, DEFAULT_STACK, defineStack, findStack, listed, STACKS} from './stacks';
 import {buildChoices, shuffle} from './random';
 
@@ -61,36 +61,40 @@ describe('stacks', () => {
 });
 
 describe('positions', () => {
-  it('lists positions up to a limit', () => {
-    expect(positionsUpTo(3)).toEqual([1, 2, 3]);
-    expect(positionsUpTo(52)).toEqual(POSITIONS);
+  it('lists the positions of a range', () => {
+    expect(positionsIn({from: 3, to: 5})).toEqual([3, 4, 5]);
+    expect(positionsIn(FULL_RANGE)).toEqual(POSITIONS);
+    expect(isFullRange(FULL_RANGE)).toBe(true);
+    expect(isFullRange({from: 2, to: 52})).toBe(false);
   });
 
   describe('neighbourhood', () => {
     /** Index of `position` in its window for a sequence of random values. */
-    const offsets = (position: number, limit: number) =>
-      [0, 0.25, 0.5, 0.75, 0.999].map((r) => neighbourhood(position, limit, 4, () => r).indexOf(position));
+    const offsets = (position: number, range: Range = FULL_RANGE) =>
+      [0, 0.25, 0.5, 0.75, 0.999].map((r) => neighbourhood(position, range, 4, () => r).indexOf(position));
 
     it('places a middle card at every offset', () => {
-      expect(offsets(11, 52)).toEqual([3, 2, 1, 0, 0]);
+      expect(offsets(11)).toEqual([3, 2, 1, 0, 0]);
     });
 
     it('has no left neighbours for the first card and no right neighbours for the last', () => {
-      expect(new Set(offsets(1, 52))).toEqual(new Set([0]));
-      expect(new Set(offsets(2, 52))).toEqual(new Set([0, 1]));
-      expect(new Set(offsets(52, 52))).toEqual(new Set([3]));
-      expect(new Set(offsets(10, 10))).toEqual(new Set([3]));
+      expect(new Set(offsets(1))).toEqual(new Set([0]));
+      expect(new Set(offsets(2))).toEqual(new Set([0, 1]));
+      expect(new Set(offsets(52))).toEqual(new Set([3]));
+      expect(new Set(offsets(10, {from: 1, to: 10}))).toEqual(new Set([3]));
+      expect(new Set(offsets(27, {from: 27, to: 40}))).toEqual(new Set([0]));
+      expect(new Set(offsets(40, {from: 27, to: 40}))).toEqual(new Set([3]));
     });
 
-    it('always returns consecutive positions within 1..limit containing the card', () => {
-      for (const limit of [1, 3, 4, 10, 52]) {
-        for (const position of positionsUpTo(limit)) {
+    it('always returns consecutive positions within the range containing the card', () => {
+      for (const range of [{from: 1, to: 1}, {from: 1, to: 3}, {from: 5, to: 8}, {from: 27, to: 40}, FULL_RANGE]) {
+        for (const position of positionsIn(range)) {
           for (const r of [0, 0.3, 0.6, 0.999]) {
-            const window = neighbourhood(position, limit, 4, () => r);
-            expect(window).toHaveLength(Math.min(4, limit));
+            const window = neighbourhood(position, range, 4, () => r);
+            expect(window).toHaveLength(Math.min(4, range.to - range.from + 1));
             expect(window).toContain(position);
-            expect(window[0]).toBeGreaterThanOrEqual(1);
-            expect(window[window.length - 1]).toBeLessThanOrEqual(limit);
+            expect(window[0]).toBeGreaterThanOrEqual(range.from);
+            expect(window[window.length - 1]).toBeLessThanOrEqual(range.to);
             window.forEach((p, i) => expect(p).toBe(window[0] + i));
           }
         }

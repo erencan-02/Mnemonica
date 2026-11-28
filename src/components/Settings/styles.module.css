@@ -169,3 +169,21 @@
   outline: 2px solid var(--ifm-color-primary);
   outline-offset: 2px;
 }
+
+.fields {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+/* First and last card of the range, slightly fanned. */
+.rangeCards {
+  --card-width: 48px;
+  display: flex;
+}
+
+.rangeCards > :last-child {
+  margin-left: -20px;
+  transform: rotate(6deg);
+}

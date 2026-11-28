@@ -124,7 +124,7 @@ function NumberSetting({
 
 /** The settings themselves. Changes are saved immediately. */
 function SettingsForm() {
-  const {settings, stack, update} = useSettings();
+  const {settings, stack, range, update} = useSettings();
 
   return (
     <>
@@ -149,19 +149,32 @@ function SettingsForm() {
       />
 
       <ToggleSetting
-        title="Limit cards"
-        description="Only practise the first cards of the stack, to learn it step by step."
+        title="Card range"
+        description="Only practise part of the stack: 1–10 to learn it step by step, then 11–20, and so on."
         checked={settings.limitEnabled}
         onChange={(limitEnabled) => update({limitEnabled})}>
-        <NumberSetting
-          title="Maximum card"
-          value={settings.limit}
-          min={1}
-          max={STACK_SIZE}
-          onChange={(limit) => update({limit})}
-          hint={`Quizzes cover positions 1–${settings.limit}, up to the ${cardSymbol(stack.cardAt(settings.limit))}.`}
-        />
-        <PlayingCard position={settings.limit} />
+        <div className={styles.fields}>
+          <NumberSetting
+            title="From"
+            value={range.from}
+            min={1}
+            max={range.to}
+            onChange={(start) => update({start})}
+            hint={`Starts at the ${cardSymbol(stack.cardAt(range.from))}.`}
+          />
+          <NumberSetting
+            title="To"
+            value={range.to}
+            min={range.from}
+            max={STACK_SIZE}
+            onChange={(limit) => update({limit})}
+            hint={`Ends at the ${cardSymbol(stack.cardAt(range.to))}: ${range.to - range.from + 1} cards.`}
+          />
+        </div>
+        <div className={styles.rangeCards} aria-hidden>
+          <PlayingCard position={range.from} />
+          <PlayingCard position={range.to} />
+        </div>
       </ToggleSetting>
 
       <ToggleSetting

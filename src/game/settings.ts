@@ -1,4 +1,4 @@
-import {isPosition, STACK_SIZE} from '@site/src/lib/positions';
+import {FULL_RANGE, isPosition, type Range} from '@site/src/lib/positions';
 import {DEFAULT_STACK, findStack, type Stack} from '@site/src/lib/stacks';
 import {isInputStyle, type InputStyle} from './modes';
 
@@ -11,8 +11,9 @@ export interface Settings {
   stack: string;
   /** Type the answer, or pick it from four choices. */
   answerStyle: InputStyle;
-  /** Practise only the first `limit` cards of the stack. */
+  /** Practise only positions `start`..`limit` of the stack. */
   limitEnabled: boolean;
+  start: number;
   limit: number;
   /** Give up to `timerSeconds` per question; unanswered questions count as wrong. */
   timerEnabled: boolean;
@@ -20,6 +21,7 @@ export interface Settings {
 }
 
 const isBoolean = (value: unknown): value is boolean => typeof value === 'boolean';
+const isPositionValue = (value: unknown): value is number => typeof value === 'number' && isPosition(value);
 const isIntegerIn = (min: number, max: number) => (value: unknown): value is number =>
   typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max;
 
@@ -28,7 +30,8 @@ const FIELDS: {[K in keyof Settings]: {fallback: Settings[K]; valid: (value: unk
   stack: {fallback: DEFAULT_STACK.id, valid: (value): value is string => typeof value === 'string' && !!findStack(value)},
   answerStyle: {fallback: 'choice', valid: isInputStyle},
   limitEnabled: {fallback: false, valid: isBoolean},
-  limit: {fallback: 10, valid: (value): value is number => typeof value === 'number' && isPosition(value)},
+  start: {fallback: 1, valid: isPositionValue},
+  limit: {fallback: 10, valid: isPositionValue},
   timerEnabled: {fallback: false, valid: isBoolean},
   timerSeconds: {fallback: 10, valid: isIntegerIn(TIMER_RANGE.min, TIMER_RANGE.max)},
 };
@@ -52,8 +55,9 @@ export function parseSettings(raw: string | null): Settings {
   ) as unknown as Settings;
 }
 
-/** Highest position the quizzes ask about. */
-export const maxPosition = (settings: Settings) => (settings.limitEnabled ? settings.limit : STACK_SIZE);
+/** The positions the quizzes ask about: the whole stack, or the configured range (either order). */
+export const practiceRange = ({limitEnabled, start, limit}: Settings): Range =>
+  limitEnabled ? {from: Math.min(start, limit), to: Math.max(start, limit)} : FULL_RANGE;
 
 export const selectedStack = (settings: Settings): Stack => findStack(settings.stack) ?? DEFAULT_STACK;
 

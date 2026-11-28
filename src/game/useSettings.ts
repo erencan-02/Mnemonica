@@ -1,18 +1,20 @@
 import {useMemo} from 'react';
 import {useStorageSlot} from '@docusaurus/theme-common';
-import {maxPosition, parseSettings, selectedStack, SETTINGS_STORAGE_KEY, timeLimit, type Settings} from './settings';
+import {parseSettings, practiceRange, selectedStack, SETTINGS_STORAGE_KEY, timeLimit, type Settings} from './settings';
 
 /** Settings shared by every component on the page (and across tabs), backed by localStorage. */
 export function useSettings() {
   const [raw, slot] = useStorageSlot(SETTINGS_STORAGE_KEY);
-  const settings = useMemo(() => parseSettings(raw), [raw]);
+
+  // Derived values keep their identity until the stored settings change (the quiz depends on them).
+  const derived = useMemo(() => {
+    const settings = parseSettings(raw);
+    return {settings, stack: selectedStack(settings), range: practiceRange(settings), timeLimit: timeLimit(settings)};
+  }, [raw]);
 
   return {
-    settings,
-    stack: selectedStack(settings),
-    maxPosition: maxPosition(settings),
-    timeLimit: timeLimit(settings),
-    update: (patch: Partial<Settings>) => slot.set(JSON.stringify({...settings, ...patch})),
+    ...derived,
+    update: (patch: Partial<Settings>) => slot.set(JSON.stringify({...derived.settings, ...patch})),
   };
 }
 

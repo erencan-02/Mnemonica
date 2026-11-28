@@ -4,7 +4,7 @@ import BrowserOnly from '@docusaurus/BrowserOnly';
 import {useLocation} from '@docusaurus/router';
 import {DEFAULT_MODE, findMode} from '@site/src/game/modes';
 import {useSettings} from '@site/src/game/useSettings';
-import {STACK_SIZE} from '@site/src/lib/positions';
+import {isFullRange} from '@site/src/lib/positions';
 import {DEFAULT_STACK} from '@site/src/lib/stacks';
 import Quiz from '@site/src/components/Quiz';
 import styles from './page.module.css';
@@ -12,7 +12,7 @@ import styles from './page.module.css';
 /** The mode comes from the URL (?mode=…) so every mode is linkable; everything else from the settings. */
 function Play() {
   const mode = findMode(new URLSearchParams(useLocation().search).get('mode')) ?? DEFAULT_MODE;
-  const {settings, stack, maxPosition, timeLimit} = useSettings();
+  const {settings, stack, range, timeLimit} = useSettings();
   const style = settings.answerStyle;
 
   return (
@@ -23,7 +23,7 @@ function Play() {
           {mode.description}
           {[
             stack !== DEFAULT_STACK && stack.name,
-            maxPosition < STACK_SIZE && `Cards 1–${maxPosition}`,
+            !isFullRange(range) && `Cards ${range.from}–${range.to}`,
             timeLimit !== null && `${timeLimit}s per question`,
           ]
             .filter(Boolean)
@@ -36,10 +36,10 @@ function Play() {
       </header>
       {/* Any change to the settings starts a new round. */}
       <Quiz
-        key={`${mode.id}-${stack.id}-${maxPosition}-${style}-${timeLimit}`}
+        key={`${mode.id}-${stack.id}-${range.from}-${range.to}-${style}-${timeLimit}`}
         mode={mode}
         style={style}
-        round={{stack, limit: maxPosition}}
+        round={{stack, range}}
         timeLimit={timeLimit}
       />
     </>
