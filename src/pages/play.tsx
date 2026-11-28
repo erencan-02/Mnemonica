@@ -2,7 +2,7 @@ import Layout from '@theme/Layout';
 import Heading from '@theme/Heading';
 import BrowserOnly from '@docusaurus/BrowserOnly';
 import {useLocation} from '@docusaurus/router';
-import {DEFAULT_MODE, findInputStyle, findMode, INPUT_STYLES, MODES, playUrl} from '@site/src/game/modes';
+import {DEFAULT_MODE, findInputStyle, findMode, INPUT_STYLES, playUrl} from '@site/src/game/modes';
 import {useSettings} from '@site/src/game/useSettings';
 import {STACK_SIZE} from '@site/src/lib/positions';
 import {DEFAULT_STACK} from '@site/src/lib/stacks';
@@ -37,16 +37,12 @@ function Play() {
         </p>
         <div className={styles.options}>
           <OptionGroup
-            label="Game mode"
-            options={MODES.map((m) => ({key: m.id, label: m.title, to: playUrl(m.id, style), active: m === mode}))}
-          />
-          <OptionGroup
             label="Answer style"
             options={INPUT_STYLES.map((s) => ({key: s.id, label: s.label, to: playUrl(mode.id, s.id), active: s.id === style}))}
           />
         </div>
       </header>
-      {/* Switching the answer style or timer keeps the round; switching the mode, deck or card limit starts a new one. */}
+      {/* Switching the answer style or timer keeps the round; switching the deck or card limit starts a new one. */}
       <Quiz
         key={`${mode.id}-${stack.id}-${maxPosition}`}
         mode={mode}
