@@ -1,11 +1,16 @@
 import {readJson} from '@site/src/lib/json';
 import {isPosition} from '@site/src/lib/positions';
 import type {Result} from './quiz';
+import {points} from './hints';
 
-/** Answers given for one position: how many, how many right, and their total time. */
+/** Answers given for one position: how many, how many right, their score and total time. */
 export interface Tally {
   attempts: number;
   correct: number;
+  /** Total score: right answers less what hints cost (see hints.ts). */
+  points: number;
+  /** Answers that needed at least one hint. */
+  hinted: number;
   /** Total answer time in ms. */
   ms: number;
 }
@@ -18,15 +23,21 @@ export type Stats = Record<string, DeckStats>;
 
 export const STATS_STORAGE_KEY = 'mnemonica.stats';
 
-const EMPTY: Tally = {attempts: 0, correct: 0, ms: 0};
+const EMPTY: Tally = {attempts: 0, correct: 0, points: 0, hinted: 0, ms: 0};
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
 
-const isTally = (value: unknown): value is Tally =>
-  isObject(value) &&
-  [value.attempts, value.correct, value.ms].every((n) => typeof n === 'number' && Number.isFinite(n) && n >= 0) &&
-  (value.attempts as number) >= 1 &&
-  (value.correct as number) <= (value.attempts as number);
+const isCount = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n) && n >= 0;
+
+/** A stored tally, completed with the fields older versions did not store (no hints were used then). */
+function toTally(value: unknown): Tally | undefined {
+  if (!isObject(value)) return undefined;
+  const {attempts, correct, ms, points: score = correct, hinted = 0} = value;
+  if (![attempts, correct, ms, score, hinted].every(isCount)) return undefined;
+  const tally = {attempts, correct, ms, points: score, hinted} as Tally;
+  const consistent = tally.attempts >= 1 && tally.correct <= tally.attempts && tally.points <= tally.correct && tally.hinted <= tally.attempts;
+  return consistent ? tally : undefined;
+}
 
 /** Reads stored statistics, dropping anything malformed. */
 export function parseStats(raw: string | null): Stats {
@@ -38,21 +49,30 @@ export function parseStats(raw: string | null): Stats {
       .map(([deck, positions]): [string, DeckStats] => [
         deck,
         Object.fromEntries(
-          Object.entries(positions).filter(
-            (entry): entry is [string, Tally] => isPosition(Number(entry[0])) && isTally(entry[1]),
-          ),
+          Object.entries(positions)
+            .map(([position, value]) => [position, toTally(value)] as const)
+            .filter((entry): entry is [string, Tally] => isPosition(Number(entry[0])) && entry[1] !== undefined),
         ),
       ]),
   );
 }
 
 /** Counts one answer. */
-export function addResult(stats: Stats, deck: string, {target, correct, ms}: Pick<Result, 'target' | 'correct' | 'ms'>): Stats {
+export function addResult(stats: Stats, deck: string, result: Pick<Result, 'target' | 'correct' | 'ms' | 'hints'>): Stats {
   const positions = stats[deck] ?? {};
-  const tally = positions[target] ?? EMPTY;
+  const tally = positions[result.target] ?? EMPTY;
   return {
     ...stats,
-    [deck]: {...positions, [target]: {attempts: tally.attempts + 1, correct: tally.correct + (correct ? 1 : 0), ms: tally.ms + ms}},
+    [deck]: {
+      ...positions,
+      [result.target]: {
+        attempts: tally.attempts + 1,
+        correct: tally.correct + (result.correct ? 1 : 0),
+        points: tally.points + points(result),
+        hinted: tally.hinted + (result.hints > 0 ? 1 : 0),
+        ms: tally.ms + result.ms,
+      },
+    },
   };
 }
 
@@ -62,24 +82,34 @@ export function resetDeck(stats: Stats, deck: string): Stats {
   return rest;
 }
 
+/** Share of answers that were right. */
 export const accuracy = (tally: Tally) => tally.correct / tally.attempts;
+
+/** Share of the possible points scored: like accuracy, but hints count against it. */
+export const scoreShare = (tally: Tally) => tally.points / tally.attempts;
 
 export const averageMs = (tally: Tally) => tally.ms / tally.attempts;
 
 /** All of a deck's answers added up. */
 export const totals = (positions: DeckStats = {}): Tally =>
   Object.values(positions).reduce(
-    (sum, tally) => ({attempts: sum.attempts + tally.attempts, correct: sum.correct + tally.correct, ms: sum.ms + tally.ms}),
+    (sum, tally) => ({
+      attempts: sum.attempts + tally.attempts,
+      correct: sum.correct + tally.correct,
+      points: sum.points + tally.points,
+      hinted: sum.hinted + tally.hinted,
+      ms: sum.ms + tally.ms,
+    }),
     EMPTY,
   );
 
 /** Red (0 % right) through yellow to green (100 %). */
 export const heatColor = (share: number) => `hsl(${Math.round(Math.min(1, Math.max(0, share)) * 120)} 70% 42%)`;
 
-/** The practised positions needing most work: lowest accuracy first, then slowest. */
+/** The practised positions needing most work: lowest score first (hints count against it), then slowest. */
 export function weakest(positions: DeckStats = {}, count = 8): number[] {
   return Object.entries(positions)
-    .map(([position, tally]) => ({position: Number(position), share: accuracy(tally), time: averageMs(tally)}))
+    .map(([position, tally]) => ({position: Number(position), share: scoreShare(tally), time: averageMs(tally)}))
     .sort((a, b) => a.share - b.share || b.time - a.time)
     .slice(0, count)
     .map(({position}) => position);

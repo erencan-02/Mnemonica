@@ -4,7 +4,7 @@ import Layout from '@theme/Layout';
 import Heading from '@theme/Heading';
 import {POSITIONS} from '@site/src/lib/positions';
 import {formatDuration} from '@site/src/lib/format';
-import {accuracy, averageMs, heatColor, resetDeck, totals, weakest, type Tally} from '@site/src/game/stats';
+import {accuracy, averageMs, heatColor, resetDeck, scoreShare, totals, weakest, type Tally} from '@site/src/game/stats';
 import {useSettings} from '@site/src/game/useSettings';
 import {useStats} from '@site/src/game/useStored';
 import {CardGrid, PlayingCard} from '@site/src/components/Cards';
@@ -13,19 +13,24 @@ import styles from './statistics.module.css';
 
 const percent = (share: number) => `${Math.round(share * 100)}%`;
 
-/** One position of the heat map: its card, framed in the colour of its accuracy. */
+/** "3 of 4 right (1 with hints), 2.1 s on average" */
+const describeTally = (tally: Tally) =>
+  `${tally.correct} of ${tally.attempts} right${tally.hinted > 0 ? ` (${tally.hinted} with hints)` : ''}, ` +
+  `${formatDuration(averageMs(tally))} on average`;
+
+/** One position of the heat map: its card, framed in the colour of its score (hints count against it). */
 function HeatCell({position, tally}: {position: number; tally?: Tally}) {
-  const title = tally
-    ? `Position ${position}: ${tally.correct} of ${tally.attempts} right, ${formatDuration(averageMs(tally))} on average`
-    : `Position ${position}: not practised yet`;
   return (
     <figure
       className={clsx(styles.cell, !tally && styles.untried)}
-      style={tally ? ({'--heat': heatColor(accuracy(tally))} as CSSProperties) : undefined}
-      title={title}>
+      style={tally ? ({'--heat': heatColor(scoreShare(tally))} as CSSProperties) : undefined}
+      title={`Position ${position}: ${tally ? describeTally(tally) : 'not practised yet'}`}>
       <figcaption className={styles.position}>{position}</figcaption>
       <PlayingCard position={position} />
-      <span className={styles.numbers}>{tally ? `${percent(accuracy(tally))} · ${formatDuration(averageMs(tally))}` : '–'}</span>
+      <span className={styles.numbers}>
+        {tally ? `${percent(scoreShare(tally))} · ${formatDuration(averageMs(tally))}` : '–'}
+        {tally && tally.hinted > 0 && <span className={styles.hinted}> · {tally.hinted} hinted</span>}
+      </span>
     </figure>
   );
 }
@@ -33,7 +38,7 @@ function HeatCell({position, tally}: {position: number; tally?: Tally}) {
 function Legend() {
   return (
     <div className={styles.legend} aria-hidden>
-      <span>0% right</span>
+      <span>Score 0%</span>
       <span className={styles.gradient} />
       <span>100%</span>
       <span className={clsx(styles.swatch, styles.untried)} />
@@ -80,8 +85,10 @@ export default function StatisticsPage() {
         ) : (
           <>
             <div className={styles.overview}>
-              <Figure value={String(total.attempts)} label="answers" />
+              <Figure value={String(total.attempts)} label={total.attempts === 1 ? 'answer' : 'answers'} />
               <Figure value={percent(accuracy(total))} label="right" />
+              <Figure value={percent(scoreShare(total))} label="score (hints cost part of a point)" />
+              <Figure value={String(total.hinted)} label={total.hinted === 1 ? 'answer with hints' : 'answers with hints'} />
               <Figure value={formatDuration(averageMs(total))} label="average time" />
               <Figure value={`${Object.keys(deck).length} / ${POSITIONS.length}`} label="positions practised" />
             </div>
