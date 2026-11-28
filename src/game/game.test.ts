@@ -309,6 +309,33 @@ describe('steady choice slots in in-order modes', () => {
     }
   });
 
+  it.each(['survival', 'speed-run'])('never offers the next answer as a wrong option in a %s chain', (id) => {
+    for (const range of [FULL_RANGE, {from: 27, to: 40}, upTo(5)]) {
+      for (let seed = 1; seed <= 100; seed++) {
+        let state = seed;
+        const random = () => ((state = (state * 16807) % 2147483647) - 1) / 2147483646;
+        const questions = buildQuestions(mode(id), round(range), random);
+        questions.forEach((q, i) => {
+          const next = questions[i + 1];
+          if (next) expect(q.choices).not.toContain(next.target);
+          expect(q.choices).toContain(q.target);
+          expect(new Set(q.choices).size).toBe(4);
+        });
+      }
+    }
+  });
+
+  it('can be told which positions to avoid as wrong options', () => {
+    for (let seed = 1; seed <= 50; seed++) {
+      let state = seed;
+      const random = () => ((state = (state * 16807) % 2147483647) - 1) / 2147483646;
+      const {choices} = makeQuestion(mode('next-card'), 11, round(), random, [12, 13]);
+      expect(choices).not.toContain(12);
+      expect(choices).not.toContain(13);
+      expect(choices).toContain(11);
+    }
+  });
+
   it('keeps the same cards as the question would have had, only reordered', () => {
     const plain = [question(2, [9, 3, 2, 4]), question(3, [3, 7, 4, 8])];
     const kept = keepChoicesInPlace(plain);
