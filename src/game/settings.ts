@@ -1,4 +1,5 @@
 import {FULL_RANGE, isPosition, type Range} from '@site/src/lib/positions';
+import {readJson} from '@site/src/lib/json';
 import {DEFAULT_STACK, findStack, type Stack} from '@site/src/lib/stacks';
 import {isInputStyle, type InputStyle} from './modes';
 
@@ -44,12 +45,8 @@ export const SETTINGS_STORAGE_KEY = 'mnemonica.settings';
 
 /** Reads stored settings, falling back to the default for anything missing or invalid. */
 export function parseSettings(raw: string | null): Settings {
-  let stored: Record<string, unknown> = {};
-  try {
-    stored = JSON.parse(raw ?? '{}') ?? {};
-  } catch {
-    // Corrupt storage: use defaults.
-  }
+  const json = readJson(raw);
+  const stored = (typeof json === 'object' && json !== null ? json : {}) as Record<string, unknown>;
   return Object.fromEntries(
     KEYS.map((key) => [key, FIELDS[key].valid(stored[key]) ? stored[key] : FIELDS[key].fallback]),
   ) as unknown as Settings;

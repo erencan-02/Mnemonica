@@ -14,9 +14,9 @@ const PREVIEW_TARGET = 11;
 
 const PREVIEW_ROUND = {stack: DEFAULT_STACK, range: FULL_RANGE};
 
-/** Fixed (non-random, so it renders the same on server and client) preview question; survival starts at the top. */
+/** Fixed (non-random, so it renders the same on server and client) preview question; in-order modes start at the top. */
 const previewQuestion = (mode: GameMode) =>
-  makeQuestion(mode, mode.survival ? questionTargets(mode, FULL_RANGE)[0] : PREVIEW_TARGET, PREVIEW_ROUND, () => 0.5);
+  makeQuestion(mode, mode.pace?.inOrder ? questionTargets(mode, FULL_RANGE)[0] : PREVIEW_TARGET, PREVIEW_ROUND, () => 0.5);
 
 /** Rows of the menu grid: 2 columns on tall screens, 2 or 3 on wide ones (see page.module.css). */
 const WIDE_COLUMNS = MENU_MODES.length <= 4 ? 2 : 3;

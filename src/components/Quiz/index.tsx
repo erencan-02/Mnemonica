@@ -1,17 +1,22 @@
+import {useEffect, useState} from 'react';
 import clsx from 'clsx';
 import Link from '@docusaurus/Link';
 import Heading from '@theme/Heading';
-import {FiClock} from 'react-icons/fi';
+import {FiClock, FiWatch} from 'react-icons/fi';
 import type {Stack} from '@site/src/lib/stacks';
+import {formatDuration} from '@site/src/lib/format';
 import {ANSWERS, type GameMode, type InputStyle, type Round} from '@site/src/game/modes';
-import {useQuiz, type Result} from '@site/src/game/quiz';
+import {PENALTY_SECONDS, runTime, useQuiz, type Result} from '@site/src/game/quiz';
+import {recordKey} from '@site/src/game/records';
 import {useCountdown} from '@site/src/game/useCountdown';
+import {useNow} from '@site/src/game/useNow';
+import {useRecords} from '@site/src/game/useStored';
 import {ANSWER_COMPONENTS} from '@site/src/components/Answer';
 import {CardGrid} from '@site/src/components/Cards';
 import Prompt from '@site/src/components/Prompt';
 import styles from './styles.module.css';
 
-const countCorrect = (results: Result[]) => results.filter((result) => result.correct).length;
+const countCorrect = (results: readonly Result[]) => results.filter((result) => result.correct).length;
 
 const resultState = (result?: Result) =>
   !result ? 'unanswered' : result.correct ? 'correct' : result.given === null ? 'timed out' : 'wrong';
@@ -35,7 +40,7 @@ function ProgressDots({total, index, results}: {total: number; index: number; re
   );
 }
 
-/** The outcome of the question just answered, or of the previous one if its time ran out. */
+/** The outcome of the question just answered, or of the previous one if it moved on by itself. */
 function Feedback({
   mode,
   stack,
@@ -83,39 +88,82 @@ function Review({mode, missed}: {mode: GameMode; missed: Result[]}) {
   );
 }
 
-interface SummaryProps {
+interface RoundProps {
   mode: GameMode;
+  style: InputStyle;
   round: Round;
   total: number;
   results: Result[];
-  onRestart: () => void;
 }
 
-function Summary({mode, round, total, results, onRestart}: SummaryProps) {
-  const correct = countCorrect(results);
-  const missed = results.filter((result) => !result.correct).sort((a, b) => a.target - b.target);
+/** Stopwatch modes: the time with penalties, compared with (and saved as) the personal best. */
+function TimeHeadline({mode, style, round, total, results}: RoundProps) {
+  const time = runTime(results);
+  const mistakes = results.length - countCorrect(results);
+  const key = recordKey(mode.id, round, style);
+  const [records, saveRecords] = useRecords();
+  // The best before this run, kept while the new one is saved.
+  const [previousBest] = useState<number | undefined>(() => records[key]);
+  const isBest = previousBest === undefined || time < previousBest;
+
+  useEffect(() => {
+    if (isBest && records[key] !== time) saveRecords({...records, [key]: time});
+  }, [isBest, key, records, saveRecords, time]);
+
+  return (
+    <>
+      <Heading as="h2">{isBest ? 'New personal best!' : 'Finished!'}</Heading>
+      <p className={styles.score}>{formatDuration(time)}</p>
+      <p>
+        {countCorrect(results)} of {total} correct
+        {mistakes > 0 && `, including ${mistakes * PENALTY_SECONDS} s of penalties`}
+      </p>
+      {previousBest !== undefined && (
+        <p className={styles.best}>
+          {isBest ? 'Previous best' : 'Personal best'}: {formatDuration(previousBest)}
+        </p>
+      )}
+    </>
+  );
+}
+
+/** Sudden-death modes: the streak, and the mistake that ended it. */
+function StreakHeadline({mode, round, total, results}: RoundProps) {
   const ending = results[results.length - 1];
+  const streak = countCorrect(results);
+  return (
+    <>
+      <Heading as="h2">{ending.correct ? 'Perfect run!' : 'Game over'}</Heading>
+      <p className={styles.score}>{streak}</p>
+      <p>
+        {streak === 1 ? 'card' : 'cards'} in a row, out of {total}
+      </p>
+      {!ending.correct && <Feedback mode={mode} stack={round.stack} result={ending} />}
+    </>
+  );
+}
+
+function ScoreHeadline({results}: RoundProps) {
+  const correct = countCorrect(results);
+  return (
+    <>
+      <Heading as="h2">Round complete</Heading>
+      <p className={styles.score}>{Math.round((correct / results.length) * 100)}%</p>
+      <p>
+        {correct} of {results.length} correct
+      </p>
+    </>
+  );
+}
+
+function Summary({onRestart, ...round}: RoundProps & {onRestart: () => void}) {
+  const {mode, results} = round;
+  const missed = results.filter((result) => !result.correct).sort((a, b) => a.target - b.target);
+  const Headline = mode.pace?.stopwatch ? TimeHeadline : mode.pace?.suddenDeath ? StreakHeadline : ScoreHeadline;
 
   return (
     <div className={styles.quiz}>
-      {mode.survival ? (
-        <>
-          <Heading as="h2">{ending?.correct ? 'Perfect run!' : 'Game over'}</Heading>
-          <p className={styles.score}>{correct}</p>
-          <p>
-            {correct === 1 ? 'card' : 'cards'} in a row, out of {total}
-          </p>
-          {!ending.correct && <Feedback mode={mode} stack={round.stack} result={ending} />}
-        </>
-      ) : (
-        <>
-          <Heading as="h2">Round complete</Heading>
-          <p className={styles.score}>{Math.round((correct / results.length) * 100)}%</p>
-          <p>
-            {correct} of {results.length} correct
-          </p>
-        </>
-      )}
+      <Headline {...round} />
       <div className={styles.actions}>
         <button type="button" className="button button--primary" onClick={onRestart} autoFocus>
           Play again
@@ -134,6 +182,17 @@ function Summary({mode, round, total, results, onRestart}: SummaryProps) {
   );
 }
 
+/** Running time of a stopwatch round, penalties included. */
+function Stopwatch({results, askedAt, running}: {results: Result[]; askedAt: number; running: boolean}) {
+  const now = useNow(running);
+  const elapsed = runTime(results) + (running ? Math.max(0, now - askedAt) : 0);
+  return (
+    <span className={styles.timer} role="timer" aria-label="Time">
+      <FiWatch aria-hidden /> {formatDuration(elapsed)}
+    </span>
+  );
+}
+
 interface QuizProps {
   mode: GameMode;
   style: InputStyle;
@@ -146,12 +205,15 @@ interface QuizProps {
 export default function Quiz({mode, style, round, timeLimit}: QuizProps) {
   const quiz = useQuiz(mode, round);
   const {question, result} = quiz;
-  const secondsLeft = useCountdown(timeLimit, !!question && !result, quiz.index, quiz.timeout);
+  const asking = !!question && !result;
+  const secondsLeft = useCountdown(timeLimit, asking, quiz.index, quiz.timeout);
 
   if (quiz.total === 0) {
-    return <p className={clsx('alert alert--warning', styles.quiz)}>This mode needs at least 2 cards. Widen the card range in the settings.</p>;
+    return <p className={clsx('alert alert--warning', styles.quiz)}>This mode needs more cards. Widen the card range in the settings.</p>;
   }
-  if (!question) return <Summary mode={mode} round={round} total={quiz.total} results={quiz.results} onRestart={quiz.restart} />;
+  if (!question) {
+    return <Summary mode={mode} style={style} round={round} total={quiz.total} results={quiz.results} onRestart={quiz.restart} />;
+  }
 
   const Answer = ANSWER_COMPONENTS[style];
   const previous = quiz.results[quiz.index - 1];
@@ -163,6 +225,7 @@ export default function Quiz({mode, style, round, timeLimit}: QuizProps) {
         <span>
           Question {quiz.index + 1} of {quiz.total}
         </span>
+        {mode.pace?.stopwatch && <Stopwatch results={quiz.results} askedAt={quiz.askedAt} running={asking} />}
         {secondsLeft !== null && (
           <span className={clsx(styles.timer, hurry && styles.urgent)} role="timer" aria-label="Seconds left">
             <FiClock aria-hidden /> {secondsLeft}s
@@ -181,9 +244,9 @@ export default function Quiz({mode, style, round, timeLimit}: QuizProps) {
         {result ? (
           <Feedback mode={mode} stack={round.stack} result={result} onNext={quiz.next} last={quiz.lastQuestion} />
         ) : (
-          // Answers that moved on by themselves (timeouts, survival) are reported on the next question.
+          // Answers that moved on by themselves (timeouts, auto-advancing modes) are reported on the next question.
           previous &&
-          (previous.given === null || mode.survival) && <Feedback mode={mode} stack={round.stack} result={previous} />
+          (previous.given === null || mode.pace?.autoAdvance) && <Feedback mode={mode} stack={round.stack} result={previous} />
         )}
       </div>
     </div>
