@@ -3,7 +3,6 @@ import Link from '@docusaurus/Link';
 import Heading from '@theme/Heading';
 import {FiClock} from 'react-icons/fi';
 import type {Stack} from '@site/src/lib/stacks';
-import type {Range} from '@site/src/lib/positions';
 import {ANSWERS, type GameMode, type InputStyle, type Round} from '@site/src/game/modes';
 import {useQuiz, type Result} from '@site/src/game/quiz';
 import {useCountdown} from '@site/src/game/useCountdown';
@@ -61,7 +60,7 @@ function Feedback({
     <>
       <div className={clsx('alert', `alert--${tone}`, styles.alert)} role="status">
         {verdict}
-        {mode.explain(result.target, stack)}.
+        {mode.explain(result, stack)}.
       </div>
       {onNext && (
         <button type="button" className="button button--primary" onClick={onNext} autoFocus>
@@ -72,19 +71,13 @@ function Feedback({
   );
 }
 
-/** The missed questions: labeled cards, or answered prompts for modes that hide positions. */
-function Review({mode, range, missed}: {mode: GameMode; range: Range; missed: number[]}) {
-  if (!mode.hidePositions) return <CardGrid positions={missed} />;
+/** The missed questions: labeled cards, or the answered prompts as asked for modes that hide positions. */
+function Review({mode, missed}: {mode: GameMode; missed: Result[]}) {
+  if (!mode.hidePositions) return <CardGrid positions={missed.map((result) => result.target)} />;
   return (
     <div className={styles.prompts}>
-      {missed.map((target) => (
-        <Prompt
-          key={target}
-          mode={mode}
-          // Fixed "random" value: the review must render the same on every render.
-          question={{target, context: mode.context?.(target, range, () => 0) ?? []}}
-          revealed
-        />
+      {missed.map((result) => (
+        <Prompt key={result.target} mode={mode} question={result} revealed />
       ))}
     </div>
   );
@@ -100,7 +93,7 @@ interface SummaryProps {
 
 function Summary({mode, round, total, results, onRestart}: SummaryProps) {
   const correct = countCorrect(results);
-  const missed = results.filter((result) => !result.correct).map((result) => result.target).sort((a, b) => a - b);
+  const missed = results.filter((result) => !result.correct).sort((a, b) => a.target - b.target);
   const ending = results[results.length - 1];
 
   return (
@@ -134,7 +127,7 @@ function Summary({mode, round, total, results, onRestart}: SummaryProps) {
       {missed.length > 0 && (
         <section className={styles.review}>
           <Heading as="h3">Review the ones you missed</Heading>
-          <Review mode={mode} range={round.range} missed={missed} />
+          <Review mode={mode} missed={missed} />
         </section>
       )}
     </div>
@@ -180,7 +173,7 @@ export default function Quiz({mode, style, round, timeLimit}: QuizProps) {
       <ProgressDots total={quiz.total} index={quiz.index} results={quiz.results} />
 
       <Prompt mode={mode} question={question} revealed={!!result} />
-      <p className={clsx(styles.question, hurry && styles.hurry)}>{mode.question(question.target)}</p>
+      <p className={clsx(styles.question, hurry && styles.hurry)}>{mode.question(question)}</p>
       {/* Keyed by question so typed text and hints reset. */}
       <Answer key={quiz.index} kind={mode.answer} choices={question.choices} result={result} onAnswer={quiz.answer} />
 

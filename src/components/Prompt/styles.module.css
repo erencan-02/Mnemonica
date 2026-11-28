@@ -16,6 +16,17 @@
 }
 
 .arrow {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   font-size: 2rem;
+  line-height: 1;
   color: var(--ifm-color-emphasis-500);
+}
+
+/* How many places ahead, e.g. "+5", written above the arrow. */
+.label {
+  font-size: 0.55em;
+  font-weight: bold;
+  color: var(--ifm-color-primary);
 }

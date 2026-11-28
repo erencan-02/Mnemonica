@@ -1,3 +1,4 @@
+import type {CSSProperties} from 'react';
 import clsx from 'clsx';
 import Layout from '@theme/Layout';
 import Heading from '@theme/Heading';
@@ -16,6 +17,14 @@ const PREVIEW_ROUND = {stack: DEFAULT_STACK, range: FULL_RANGE};
 /** Fixed (non-random, so it renders the same on server and client) preview question; survival starts at the top. */
 const previewQuestion = (mode: GameMode) =>
   makeQuestion(mode, mode.survival ? questionTargets(mode, FULL_RANGE)[0] : PREVIEW_TARGET, PREVIEW_ROUND, () => 0.5);
+
+/** Rows of the menu grid: 2 columns on tall screens, 2 or 3 on wide ones (see page.module.css). */
+const WIDE_COLUMNS = MENU_MODES.length <= 4 ? 2 : 3;
+const MENU_GRID = {
+  '--cols-wide': WIDE_COLUMNS,
+  '--rows-wide': Math.ceil(MENU_MODES.length / WIDE_COLUMNS),
+  '--rows-tall': Math.ceil(MENU_MODES.length / 2),
+} as CSSProperties;
 
 function ModeCard({mode}: {mode: GameMode}) {
   return (
@@ -45,7 +54,7 @@ export default function Home() {
           <p className={styles.subtitle}>Choose a game mode. Deck, answer style, card range and timer are in the settings.</p>
         </header>
 
-        <div className={styles.modes}>
+        <div className={styles.modes} style={MENU_GRID}>
           {MENU_MODES.map((mode) => (
             <ModeCard key={mode.id} mode={mode} />
           ))}
