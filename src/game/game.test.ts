@@ -1,7 +1,7 @@
 import {describe, expect, it} from 'vitest';
 import {FULL_RANGE, POSITIONS, positionsIn, type Range} from '@site/src/lib/positions';
 import {DEFAULT_STACK, findStack, STACKS} from '@site/src/lib/stacks';
-import {ANSWERS, makeQuestion, MODES, questionTargets, type Round} from './modes';
+import {ANSWERS, buildQuestions, distanceOf, makeQuestion, MODES, questionTargets, type Question, type Round} from './modes';
 import {initQuiz, quizReducer} from './quiz';
 import {DEFAULT_SETTINGS, parseSettings, practiceRange, selectedStack, timeLimit} from './settings';
 
@@ -10,6 +10,9 @@ const ARONSON = findStack('aronson')!;
 const round = (range: Range = FULL_RANGE, stack = MNEMONICA): Round => ({stack, range});
 const upTo = (to: number): Range => ({from: 1, to});
 const mode = (id: string) => MODES.find((m) => m.id === id)!;
+/** Bare questions for reducer tests: only the targets matter there. */
+const asQuestions = (targets: readonly number[]): Question[] => targets.map((target) => ({target, context: [], choices: [target]}));
+const targetsOf = (questions: Question[]) => questions.map((question) => question.target);
 
 describe('answers', () => {
   it('parses typed cards and positions into positions', () => {
@@ -80,9 +83,46 @@ describe('next card mode', () => {
   });
 
   it('explains the answer without positions', () => {
-    expect(next.explain(11, MNEMONICA)).toBe('2♠ is followed by Q♥');
-    expect(next.explain(2, ARONSON)).toBe('J♠ is followed by K♣');
-    expect(next.question(11)).not.toMatch(/\d/);
+    expect(next.explain({target: 11, context: [10]}, MNEMONICA)).toBe('2♠ is followed by Q♥');
+    expect(next.explain({target: 2, context: [1]}, ARONSON)).toBe('J♠ is followed by K♣');
+    expect(next.question({target: 11, context: [10]})).not.toMatch(/\d/);
+  });
+});
+
+describe('distance mode', () => {
+  const distance = mode('distance');
+
+  it('asks every card at least two places into the range', () => {
+    expect(questionTargets(distance, upTo(10))).toEqual(positionsIn({from: 3, to: 10}));
+    expect(questionTargets(distance, {from: 27, to: 30})).toEqual([29, 30]);
+    expect(questionTargets(distance, upTo(2))).toEqual([]);
+  });
+
+  it('counts 2 to 10 places from a card inside the range', () => {
+    const counts = new Set<number>();
+    for (const range of [FULL_RANGE, {from: 27, to: 40}]) {
+      for (const target of questionTargets(distance, range)) {
+        for (const r of [0, 0.5, 0.999]) {
+          const question = makeQuestion(distance, target, round(range), () => r);
+          const count = distanceOf(question);
+          counts.add(count);
+          expect(count).toBeGreaterThanOrEqual(2);
+          expect(count).toBeLessThanOrEqual(10);
+          expect(question.context[0]).toBeGreaterThanOrEqual(range.from);
+        }
+      }
+    }
+    expect(counts).toEqual(new Set([2, 3, 4, 5, 6, 7, 8, 9, 10]));
+  });
+
+  it('asks and explains with the count, never with positions', () => {
+    const facts = {target: 11, context: [6]};
+    expect(distance.question(facts)).toBe('Which card is 5 places after it?');
+    expect(distance.explain(facts, MNEMONICA)).toBe('5 places after 6♦ is Q♥');
+  });
+
+  it('offers off-by-one and off-by-two counts as wrong answers', () => {
+    expect(distance.distractors({target: 20, context: [15]}, MNEMONICA)).toEqual([19, 21, 18, 22]);
   });
 });
 
@@ -123,20 +163,24 @@ describe('settings', () => {
   });
 });
 
+describe('questions of a round', () => {
+  it('asks every position in range once, shuffled', () => {
+    const range = {from: 27, to: 40};
+    const targets = targetsOf(buildQuestions(mode('number-to-card'), round(range)));
+    expect([...targets].sort((a, b) => a - b)).toEqual(positionsIn(range));
+  });
+});
+
 describe('quiz reducer', () => {
-  it('asks every position in range once and scores answers', () => {
-    expect([...initQuiz(positionsIn({from: 27, to: 40})).order].sort((a, b) => a - b)).toEqual(positionsIn({from: 27, to: 40}));
-
-    let state = initQuiz(POSITIONS);
-    expect([...state.order].sort((a, b) => a - b)).toEqual(POSITIONS);
-
-    const first = state.order[0];
+  it('scores answers, keeping each question with its result', () => {
+    let state = initQuiz(asQuestions(POSITIONS));
+    const first = state.questions[0].target;
     state = quizReducer(state, {type: 'next'});
     expect(state.index).toBe(0); // cannot skip an unanswered question
 
     state = quizReducer(state, {type: 'answer', given: first});
     state = quizReducer(state, {type: 'answer', given: -1}); // second answer is ignored
-    expect(state.results).toEqual([{target: first, given: first, correct: true}]);
+    expect(state.results).toEqual([{target: first, context: [], given: first, correct: true}]);
 
     state = quizReducer(state, {type: 'next'});
     state = quizReducer(state, {type: 'answer', given: -1});
@@ -144,23 +188,23 @@ describe('quiz reducer', () => {
 
     // A timeout counts as wrong and moves on by itself.
     state = quizReducer(state, {type: 'next'});
-    const timedOut = state.order[state.index];
+    const timedOut = state.questions[state.index].target;
     state = quizReducer(state, {type: 'timeout'});
-    expect(state.results[2]).toEqual({target: timedOut, given: null, correct: false});
+    expect(state.results[2]).toEqual({target: timedOut, context: [], given: null, correct: false});
     expect(state.index).toBe(3);
 
-    state = quizReducer(state, {type: 'restart'});
-    expect(state).toMatchObject({index: 0, results: []});
-    expect(state.order).toHaveLength(POSITIONS.length);
+    const fresh = asQuestions([5, 6]);
+    state = quizReducer(state, {type: 'restart', questions: fresh});
+    expect(state).toEqual({questions: fresh, index: 0, results: [], survival: false});
   });
 });
 
 describe('survival', () => {
   const survival = mode('survival');
-  const start = () => initQuiz(questionTargets(survival, upTo(10)), survival.survival);
+  const start = () => initQuiz(buildQuestions(survival, round(upTo(10))), survival.survival);
 
   it('asks the cards in stack order after the first one', () => {
-    expect(start().order).toEqual(positionsIn(upTo(10)).slice(1));
+    expect(targetsOf(start().questions)).toEqual(positionsIn(upTo(10)).slice(1));
   });
 
   it('moves on by itself after correct answers and ends at the first mistake', () => {
@@ -169,17 +213,19 @@ describe('survival', () => {
     expect(quizReducer(state, {type: 'next'})).toBe(state); // nothing to confirm
 
     state = quizReducer(state, {type: 'answer', given: 7});
-    expect(state.index).toBe(state.order.length);
+    expect(state.index).toBe(state.questions.length);
     expect(state.results.map((result) => result.correct)).toEqual([true, false]);
 
     // Finished: further answers are ignored, restart starts again from the top.
     expect(quizReducer(state, {type: 'answer', given: 4})).toBe(state);
-    expect(quizReducer(state, {type: 'restart'})).toEqual(start());
+    const restarted = quizReducer(state, {type: 'restart', questions: start().questions});
+    expect(restarted).toMatchObject({index: 0, results: [], survival: true});
+    expect(targetsOf(restarted.questions)).toEqual(targetsOf(start().questions));
   });
 
   it('ends on a timeout', () => {
     const state = quizReducer(start(), {type: 'timeout'});
-    expect(state.index).toBe(state.order.length);
-    expect(state.results).toEqual([{target: 2, given: null, correct: false}]);
+    expect(state.index).toBe(state.questions.length);
+    expect(state.results).toEqual([{target: 2, context: [1], given: null, correct: false}]);
   });
 });

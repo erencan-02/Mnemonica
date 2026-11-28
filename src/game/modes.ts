@@ -1,6 +1,6 @@
 import {GRID_COLUMNS, neighbourhood, parsePosition, POSITIONS, positionsIn, type Range} from '@site/src/lib/positions';
 import type {Stack} from '@site/src/lib/stacks';
-import {buildChoices} from '@site/src/lib/random';
+import {buildChoices, shuffle} from '@site/src/lib/random';
 import {cardSymbol, parseCard} from '@site/src/lib/cards';
 
 /**
@@ -40,16 +40,23 @@ export const ANSWERS: Record<AnswerKind, AnswerSpec> = {
   },
 };
 
-export type ModeId = 'number-to-card' | 'card-to-number' | 'grid' | 'next-card' | 'survival';
+export type ModeId = 'number-to-card' | 'card-to-number' | 'grid' | 'next-card' | 'distance' | 'survival';
 
 /**
  * How a question is shown:
  * - `position`: a card back with the target's position
  * - `card`: the target's card face
  * - `window`: the `context` cards in a row, the target greyed out
- * - `next`: the card before the target, an arrow, and a greyed-out card
+ * - `ahead`: the `context` card, an arrow (labelled +n when more than one place ahead), and a greyed-out card
  */
-export type PromptKind = 'position' | 'card' | 'window' | 'next';
+export type PromptKind = 'position' | 'card' | 'window' | 'ahead';
+
+/** What identifies a question: the position asked for, and the positions shown alongside it. */
+export interface Facts {
+  target: number;
+  /** See `GameMode.context`; empty for modes without one. */
+  context: number[];
+}
 
 export interface GameMode {
   id: ModeId;
@@ -57,9 +64,9 @@ export interface GameMode {
   description: string;
   prompt: PromptKind;
   answer: AnswerKind;
-  question: (target: number) => string;
+  question: (facts: Facts) => string;
   /** The fact the player should learn, shown after answering: "Position 11 is Q♥". */
-  explain: (target: number, stack: Stack) => string;
+  explain: (facts: Facts, stack: Stack) => string;
   /** Never show stack positions (the mode is about card order only). */
   hidePositions?: boolean;
   /** Ask in stack order instead of shuffled, and end the round at the first mistake or timeout. */
@@ -74,34 +81,40 @@ export interface GameMode {
    */
   context?: (target: number, range: Range, random: () => number) => number[];
   /** Plausible wrong answers for multiple choice. Must not reveal the answer by their pattern. */
-  distractors: (target: number, context: number[], stack: Stack) => number[];
+  distractors: (facts: Facts, stack: Stack) => number[];
 }
 
 const around = (target: number, deltas: number[]) => deltas.map((delta) => target + delta);
 
-const sameRank = (target: number, _context: number[], stack: Stack) =>
+const sameRank = ({target}: Facts, stack: Stack) =>
   stack.cards.filter((card) => card[0] === stack.cardAt(target)[0]).map(stack.positionOf);
 
 const symbolAt = (position: number, stack: Stack) => cardSymbol(stack.cardAt(position));
 
 /** "Position 11 is Q♥" */
-const positionFact = (target: number, stack: Stack) => `Position ${target} is ${symbolAt(target, stack)}`;
+const positionFact = ({target}: Facts, stack: Stack) => `Position ${target} is ${symbolAt(target, stack)}`;
+
+/** Places from the shown card to the target, for `ahead` prompts. */
+export const distanceOf = ({target, context}: Facts) => target - context[0];
+
+/** Longest count asked in the Distance mode. */
+const MAX_DISTANCE = 10;
 
 /** Also the base of Survival, which differs only in order and ending. */
 const NEXT_CARD: GameMode = {
   id: 'next-card',
   title: 'Next Card',
   description: 'See a card and name the card that follows it in the stack.',
-  prompt: 'next',
+  prompt: 'ahead',
   answer: 'card',
   hidePositions: true,
   question: () => 'Which card comes next?',
-  explain: (target, stack) => `${symbolAt(target - 1, stack)} is followed by ${symbolAt(target, stack)}`,
+  explain: ({target, context}, stack) => `${symbolAt(context[0], stack)} is followed by ${symbolAt(target, stack)}`,
   // The first card of the range has no predecessor in it, so it is never the answer.
   targets: (range) => positionsIn(range).slice(1),
   context: (target) => [target - 1],
   // Skipping a card, or naming the card before the shown one.
-  distractors: (target) => around(target, [1, 2, -2]),
+  distractors: ({target}) => around(target, [1, 2, -2]),
 };
 
 export const MODES: readonly GameMode[] = [
@@ -111,10 +124,10 @@ export const MODES: readonly GameMode[] = [
     description: 'See a position and name the card that sits there.',
     prompt: 'position',
     answer: 'card',
-    question: (target) => `Which card is at position ${target}?`,
+    question: ({target}) => `Which card is at position ${target}?`,
     explain: positionFact,
     // Neighbouring cards in the stack are the classic mix-ups.
-    distractors: (target) => around(target, [-1, 1, -GRID_COLUMNS, GRID_COLUMNS]),
+    distractors: ({target}) => around(target, [-1, 1, -GRID_COLUMNS, GRID_COLUMNS]),
   },
   {
     id: 'card-to-number',
@@ -134,13 +147,32 @@ export const MODES: readonly GameMode[] = [
     prompt: 'window',
     answer: 'card',
     unlisted: true,
-    question: (target) => `Which card is missing at position ${target}?`,
+    question: ({target}) => `Which card is missing at position ${target}?`,
     explain: positionFact,
     context: (target, range, random) => neighbourhood(target, range, GRID_COLUMNS, random),
     // The cards just outside the visible window, and the same grid column one row up and down.
-    distractors: (target, context) => [context[0] - 1, context[context.length - 1] + 1, ...around(target, [-GRID_COLUMNS, GRID_COLUMNS])],
+    distractors: ({target, context}) => [context[0] - 1, context[context.length - 1] + 1, ...around(target, [-GRID_COLUMNS, GRID_COLUMNS])],
   },
   NEXT_CARD,
+  {
+    id: 'distance',
+    title: 'Distance',
+    description: 'See a card and a count, and name the card that many places further on.',
+    prompt: 'ahead',
+    answer: 'card',
+    hidePositions: true,
+    question: (facts) => `Which card is ${distanceOf(facts)} places after it?`,
+    explain: (facts, stack) =>
+      `${distanceOf(facts)} places after ${symbolAt(facts.context[0], stack)} is ${symbolAt(facts.target, stack)}`,
+    // Counts of 2 or more (1 is Next Card), so the first two cards of the range are never the answer.
+    targets: (range) => positionsIn(range).slice(2),
+    context: (target, range, random) => {
+      const longest = Math.min(MAX_DISTANCE, target - range.from);
+      return [target - (2 + Math.floor(random() * (longest - 1)))];
+    },
+    // Counting one or two places too few or too many.
+    distractors: ({target}) => around(target, [-1, 1, -2, 2]),
+  },
   {
     ...NEXT_CARD,
     id: 'survival',
@@ -159,11 +191,14 @@ export interface Round {
   range: Range;
 }
 
-export interface Question {
-  target: number;
-  /** See `GameMode.context`; empty for modes without one. */
-  context: number[];
+export interface Question extends Facts {
   choices: number[];
+}
+
+/** All questions of a round: shuffled, or in stack order for survival. */
+export function buildQuestions(mode: GameMode, round: Round, random: () => number = Math.random): Question[] {
+  const targets = questionTargets(mode, round.range);
+  return (mode.survival ? targets : shuffle(targets, random)).map((target) => makeQuestion(mode, target, round, random));
 }
 
 /**
@@ -174,7 +209,7 @@ export function makeQuestion(mode: GameMode, target: number, {stack, range}: Rou
   const context = mode.context?.(target, range, random) ?? [];
   const choices = buildChoices({
     answer: target,
-    preferred: mode.distractors(target, context, stack),
+    preferred: mode.distractors({target, context}, stack),
     pool: positionsIn(range),
     fallback: POSITIONS,
     exclude: context,

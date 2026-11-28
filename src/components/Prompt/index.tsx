@@ -1,24 +1,24 @@
 import type {ReactNode} from 'react';
-import type {GameMode, Question} from '@site/src/game/modes';
+import {distanceOf, type Facts, type GameMode} from '@site/src/game/modes';
 import {AnswerFace, CardGrid, HiddenCard, NumberCard, PlayingCard} from '@site/src/components/Cards';
 import styles from './styles.module.css';
 
 interface PromptProps {
   mode: GameMode;
-  question: Pick<Question, 'target' | 'context'>;
+  question: Facts;
   /** Show the answer in place of (or next to) the hidden part. */
   revealed: boolean;
 }
 
-/** `from → to`, the layout of single-card prompts. */
-function Arrow({from, to}: {from: ReactNode; to?: ReactNode}) {
+/** `from → to`, the layout of single-card prompts, with an optional label on the arrow. */
+function Arrow({from, to, label}: {from: ReactNode; to?: ReactNode; label?: string}) {
   return (
     <div className={styles.single}>
       {from}
       {to && (
         <>
           <span className={styles.arrow} aria-hidden>
-            →
+            {label && <span className={styles.label}>{label}</span>}→
           </span>
           {to}
         </>
@@ -28,7 +28,8 @@ function Arrow({from, to}: {from: ReactNode; to?: ReactNode}) {
 }
 
 /** The visual cue of a question. */
-export default function Prompt({mode, question: {target, context}, revealed}: PromptProps) {
+export default function Prompt({mode, question, revealed}: PromptProps) {
+  const {target, context} = question;
   const answer = revealed ? <AnswerFace kind={mode.answer} position={target} /> : undefined;
 
   switch (mode.prompt) {
@@ -36,8 +37,16 @@ export default function Prompt({mode, question: {target, context}, revealed}: Pr
       return <Arrow from={<NumberCard position={target} />} to={answer} />;
     case 'card':
       return <Arrow from={<PlayingCard position={target} />} to={answer} />;
-    case 'next':
-      return <Arrow from={<PlayingCard position={context[0]} />} to={answer ?? <HiddenCard />} />;
+    case 'ahead': {
+      const distance = distanceOf(question);
+      return (
+        <Arrow
+          from={<PlayingCard position={context[0]} />}
+          to={answer ?? <HiddenCard />}
+          label={distance > 1 ? `+${distance}` : undefined}
+        />
+      );
+    }
     case 'window':
       return (
         <div className={styles.grid}>
