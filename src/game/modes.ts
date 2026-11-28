@@ -175,6 +175,7 @@ export const MODES: readonly GameMode[] = [
     prompt: 'ahead',
     answer: 'card',
     hidePositions: true,
+    revealPositions: true,
     question: (facts) => `Which card is ${distanceOf(facts)} places after it?`,
     explain: (facts, stack) =>
       `${distanceOf(facts)} places after ${symbolAt(facts.context[0], stack)} is ${symbolAt(facts.target, stack)}`,
