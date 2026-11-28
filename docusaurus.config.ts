@@ -54,6 +54,7 @@ const config: Config = {
       items: [
         {to: '/', label: 'Practice', position: 'left', activeBaseRegex: `^${BASE_URL}(play)?$`},
         {to: '/stack', label: 'Stack', position: 'left'},
+        {to: '/position-grid', label: 'Grid', position: 'left'},
         {href: `https://github.com/${GITHUB_USER}/${REPO}`, label: 'GitHub', position: 'right'},
         // Gear button opening the settings dialog, see src/theme/NavbarItem/ComponentTypes.tsx.
         {type: 'custom-settings', position: 'right'},

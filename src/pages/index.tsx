@@ -1,13 +1,11 @@
-import type {ReactNode} from 'react';
 import clsx from 'clsx';
 import Layout from '@theme/Layout';
 import Heading from '@theme/Heading';
-import {INPUT_STYLES, makeQuestion, MODES, playUrl, POSITION_GRID, questionTargets, type GameMode} from '@site/src/game/modes';
+import {INPUT_STYLES, makeQuestion, MODES, playUrl, questionTargets, type GameMode} from '@site/src/game/modes';
 import {STACK_SIZE} from '@site/src/lib/positions';
 import {DEFAULT_STACK} from '@site/src/lib/stacks';
-import OptionGroup, {type Option} from '@site/src/components/OptionGroup';
+import OptionGroup from '@site/src/components/OptionGroup';
 import Prompt from '@site/src/components/Prompt';
-import {CardGrid, NumberCard, PlayingCard} from '@site/src/components/Cards';
 import styles from './page.module.css';
 
 /** The position every preview is built around (Q♥ in Mnemonica). */
@@ -19,22 +17,22 @@ const PREVIEW_ROUND = {stack: DEFAULT_STACK, limit: STACK_SIZE};
 const previewQuestion = (mode: GameMode) =>
   makeQuestion(mode, mode.survival ? questionTargets(mode, STACK_SIZE)[0] : PREVIEW_TARGET, PREVIEW_ROUND, () => 0.5);
 
-function ModeCard({title, description, preview, options}: {title: string; description: string; preview: ReactNode; options: Option[]}) {
+function ModeCard({mode}: {mode: GameMode}) {
   return (
-    <section className={clsx('card', styles.mode)}>
-      <div className="card__header">
+    <section className={clsx('card', styles.mode)} title={mode.description}>
+      <div className={styles.preview} aria-hidden>
+        <Prompt mode={mode} question={previewQuestion(mode)} revealed={false} />
+      </div>
+      <div className={styles.modeBody}>
         <Heading as="h2" className={styles.modeTitle}>
-          {title}
+          {mode.title}
         </Heading>
-      </div>
-      <div className={clsx('card__body', styles.modeBody)}>
-        <div className={styles.preview} aria-hidden>
-          {preview}
-        </div>
-        <p>{description}</p>
-      </div>
-      <div className="card__footer">
-        <OptionGroup block label={`Start ${title}`} options={options} />
+        <p>{mode.description}</p>
+        <OptionGroup
+          block
+          label={`Start ${mode.title}`}
+          options={INPUT_STYLES.map((style) => ({key: style.id, label: style.label, to: playUrl(mode.id, style.id)}))}
+        />
       </div>
     </section>
   );
@@ -42,8 +40,8 @@ function ModeCard({title, description, preview, options}: {title: string; descri
 
 export default function Home() {
   return (
-    <Layout description="Learn Juan Tamariz's Mnemonica stack with several practice modes.">
-      <main className="container margin-vert--lg">
+    <Layout description="Learn a memorized deck such as Juan Tamariz's Mnemonica with several practice modes.">
+      <main className="container margin-vert--md">
         <header className={styles.header}>
           <Heading as="h1">Mnemonica Trainer</Heading>
           <p className={styles.subtitle}>Choose a game mode and how you want to answer.</p>
@@ -51,29 +49,8 @@ export default function Home() {
 
         <div className={styles.modes}>
           {MODES.map((mode) => (
-            <ModeCard
-              key={mode.id}
-              title={mode.title}
-              description={mode.description}
-              preview={<Prompt mode={mode} question={previewQuestion(mode)} revealed={false} />}
-              options={INPUT_STYLES.map((style) => ({key: style.id, label: style.label, to: playUrl(mode.id, style.id)}))}
-            />
+            <ModeCard key={mode.id} mode={mode} />
           ))}
-          <ModeCard
-            title={POSITION_GRID.title}
-            description={POSITION_GRID.description}
-            preview={
-              <div className={styles.previewGrid}>
-                <CardGrid
-                  positions={[9, 10, 11, 12]}
-                  renderCard={(position) =>
-                    position === PREVIEW_TARGET ? <PlayingCard position={position} /> : <NumberCard position={position} />
-                  }
-                />
-              </div>
-            }
-            options={[{key: 'open', label: 'Open grid', to: POSITION_GRID.path}]}
-          />
         </div>
       </main>
     </Layout>

@@ -195,9 +195,8 @@ export const findInputStyle = (id: string | null | undefined) => INPUT_STYLES.fi
 
 export const playUrl = (mode: ModeId, style: InputStyle) => `/play?mode=${mode}&answer=${style}`;
 
-/** The study page with the whole stack face down, listed next to the quiz modes. */
+/** The study page with the whole stack face down (src/pages/position-grid.tsx, "Grid" in the navbar). */
 export const POSITION_GRID = {
   title: 'Position Grid',
   description: 'All 52 positions in the 4 × 13 grid. Click a number to reveal the card at that position.',
-  path: '/position-grid',
 };

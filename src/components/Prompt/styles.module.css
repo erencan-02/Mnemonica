@@ -6,13 +6,13 @@
   gap: 1rem;
 }
 
-/* Surrounding layouts may shrink prompts by setting --prompt-scale (e.g. previews). */
+/* Surrounding layouts may shrink prompts with --prompt-scale (and the wider grid with --prompt-grid-scale), e.g. previews. */
 .single {
   --card-width: calc(min(150px, 36vw) * var(--prompt-scale, 1));
 }
 
 .grid {
-  --card-width: calc(min(120px, 20vw) * var(--prompt-scale, 1));
+  --card-width: calc(min(120px, 20vw) * var(--prompt-grid-scale, var(--prompt-scale, 1)));
 }
 
 .arrow {
