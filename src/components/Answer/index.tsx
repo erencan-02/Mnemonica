@@ -1,9 +1,10 @@
-import {useEffect, useState, type ComponentType, type FormEvent} from 'react';
+import {useState, type ComponentType, type FormEvent} from 'react';
 import clsx from 'clsx';
 import {ANSWERS, type AnswerKind, type InputStyle} from '@site/src/game/modes';
 import type {Result} from '@site/src/game/quiz';
 import {AnswerFace, LabeledCard} from '@site/src/components/Cards';
 import {useStack} from '@site/src/game/useSettings';
+import {useKeyDown} from '@site/src/game/useKeyDown';
 import styles from './styles.module.css';
 
 export interface AnswerProps {
@@ -18,15 +19,10 @@ export interface AnswerProps {
 
 /** Four visual options; keys 1–4 pick one. */
 function ChoiceAnswer({kind, choices, result, revealPositions = false, onAnswer}: AnswerProps) {
-  useEffect(() => {
-    if (result) return undefined;
-    const onKey = (event: KeyboardEvent) => {
-      const choice = choices[Number(event.key) - 1];
-      if (choice !== undefined && !event.ctrlKey && !event.metaKey && !event.altKey) onAnswer(choice);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [choices, result, onAnswer]);
+  useKeyDown((event) => {
+    const choice = choices[Number(event.key) - 1];
+    if (choice !== undefined) onAnswer(choice);
+  }, !result);
 
   return (
     <div className={styles.choices}>
