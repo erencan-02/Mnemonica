@@ -53,7 +53,10 @@ export type PromptKind = 'position' | 'card' | 'window' | 'ahead';
 
 /** How a round runs. By default: shuffled, each answer confirmed with "Next", played to the end, untimed. */
 export interface Pace {
-  /** Ask in stack order (from the first card of the range) instead of shuffled. */
+  /**
+   * Ask in stack order (from the first card of the range) instead of shuffled. An answer that was
+   * already among the previous question's choices keeps its place (see `keepAnswersInPlace`).
+   */
   inOrder?: boolean;
   /** Move on as soon as an answer is given. */
   autoAdvance?: boolean;
@@ -217,10 +220,33 @@ export interface Question extends Facts {
   choices: number[];
 }
 
-/** All questions of a round: shuffled, or in stack order (see `Pace.inOrder`). */
+/**
+ * For questions asked one after another: when a question's answer was already one of the previous
+ * question's choices, it moves into the same slot, so it does not jump between questions. Only the
+ * answer is pinned; the choice it displaces takes the answer's old slot.
+ */
+export function keepAnswersInPlace(questions: readonly Question[]): Question[] {
+  const kept: Question[] = [];
+  for (const question of questions) {
+    const slot = kept.length > 0 ? kept[kept.length - 1].choices.indexOf(question.target) : -1;
+    const from = question.choices.indexOf(question.target);
+    if (slot < 0 || slot >= question.choices.length || slot === from) {
+      kept.push(question);
+      continue;
+    }
+    const choices = [...question.choices];
+    [choices[slot], choices[from]] = [choices[from], choices[slot]];
+    kept.push({...question, choices});
+  }
+  return kept;
+}
+
+/** All questions of a round: shuffled, or in stack order with steady answer slots (see `Pace.inOrder`). */
 export function buildQuestions(mode: GameMode, round: Round, random: () => number = Math.random): Question[] {
-  const targets = questionTargets(mode, round.range);
-  return (mode.pace?.inOrder ? targets : shuffle(targets, random)).map((target) => makeQuestion(mode, target, round, random));
+  if (!mode.pace?.inOrder) {
+    return shuffle(questionTargets(mode, round.range), random).map((target) => makeQuestion(mode, target, round, random));
+  }
+  return keepAnswersInPlace(questionTargets(mode, round.range).map((target) => makeQuestion(mode, target, round, random)));
 }
 
 /**
