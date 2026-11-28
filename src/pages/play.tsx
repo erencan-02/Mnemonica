@@ -4,6 +4,7 @@ import BrowserOnly from '@docusaurus/BrowserOnly';
 import {useLocation} from '@docusaurus/router';
 import {DEFAULT_MODE, findMode} from '@site/src/game/modes';
 import {useSettings} from '@site/src/game/useSettings';
+import {canListen} from '@site/src/lib/voice';
 import {isFullRange} from '@site/src/lib/positions';
 import {DEFAULT_STACK} from '@site/src/lib/stacks';
 import Quiz from '@site/src/components/Quiz';
@@ -13,7 +14,8 @@ import styles from './page.module.css';
 function Play() {
   const mode = findMode(new URLSearchParams(useLocation().search).get('mode')) ?? DEFAULT_MODE;
   const {settings, stack, range, timeLimit} = useSettings();
-  const style = settings.answerStyle;
+  // Voice answers where the browser can listen; multiple choice otherwise.
+  const style = settings.answerStyle === 'voice' && !canListen() ? 'choice' : settings.answerStyle;
 
   return (
     <>

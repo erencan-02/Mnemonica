@@ -164,6 +164,7 @@ describe('settings', () => {
 
   it('stores the answer style', () => {
     expect(parseSettings('{"answerStyle":"type"}').answerStyle).toBe('type');
+    expect(parseSettings('{"answerStyle":"voice"}').answerStyle).toBe('voice');
     expect(parseSettings('{"answerStyle":"shout"}').answerStyle).toBe('choice');
   });
 

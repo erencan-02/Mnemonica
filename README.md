@@ -50,7 +50,11 @@ The gear in the top bar opens the settings, saved in the browser. Changing a set
 starts a new round.
 
 - **Memorized deck**: Mnemonica (default), Aronson, Si Stebbins or Eight Kings.
-- **Answer style**: multiple choice (default) or type answer.
+- **Answer style**: multiple choice (default), type answer, or **voice**: the question is read aloud
+  (speech synthesis) and you answer out loud, e.g. "queen of hearts" or "forty-two"; the app says
+  whether you were right and moves on, hands-free. Voice uses the browser's built-in Web Speech API, so
+  no server is needed; it is offered where the browser supports recognition (Chrome, Edge, Safari;
+  Chrome processes the audio on Google's servers).
 - **Card range**: practise only positions from–to, e.g. 1–10 to learn the deck step by step, then
   27–40 once the first half is solid. Questions, wrong options and the grid neighbourhood all stay
   within the range.
@@ -82,6 +86,8 @@ src/
   lib/          framework-free domain logic
     cards.ts      card codes, names, lenient parsing
     cues.ts       sound (Web Audio) and vibration cues, defined as a table
+    speech.ts     understanding spoken answers ("queen of hearts", "forty-two"); cards written out for speech
+    voice.ts      browser speech synthesis and recognition (Web Speech API), safe where unsupported
     positions.ts  positions 1–52, ranges, neighbourhoods, number parsing (independent of the deck)
     stacks.ts     memorized decks: Stack model, defineStack / listed / cyclic helpers, STACKS
     random.ts     shuffling and multiple-choice generation

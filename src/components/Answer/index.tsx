@@ -6,6 +6,7 @@ import type {Result} from '@site/src/game/quiz';
 import {AnswerFace, CardGrid, LabeledCard, NumberCard, PlayingCard} from '@site/src/components/Cards';
 import {useStack} from '@site/src/game/useSettings';
 import {useKeyDown} from '@site/src/game/useKeyDown';
+import VoiceAnswer from './VoiceAnswer';
 import styles from './styles.module.css';
 
 export interface AnswerProps {
@@ -16,6 +17,8 @@ export interface AnswerProps {
   result?: Result;
   /** The positions given: one for most modes, several for selections. */
   onAnswer: (given: readonly number[]) => void;
+  /** Moves on to the next question (after answering). */
+  onNext: () => void;
 }
 
 /** Four visual options; keys 1–4 pick one. */
@@ -149,6 +152,7 @@ function SelectionAnswer({mode, question, range, result, onAnswer}: AnswerProps)
 const BY_STYLE: Record<InputStyle, ComponentType<AnswerProps>> = {
   type: TypedAnswer,
   choice: ChoiceAnswer,
+  voice: VoiceAnswer,
 };
 
 /** How a question is answered: by selecting, for selection modes; otherwise in the chosen answer style. */
