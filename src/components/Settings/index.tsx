@@ -5,6 +5,7 @@ import {parseInteger, STACK_SIZE} from '@site/src/lib/positions';
 import {STACKS} from '@site/src/lib/stacks';
 import {cardSymbol} from '@site/src/lib/cards';
 import {TIMER_RANGE} from '@site/src/game/settings';
+import {INPUT_STYLES, isInputStyle} from '@site/src/game/modes';
 import {useSettings} from '@site/src/game/useSettings';
 import {CardGrid, PlayingCard} from '@site/src/components/Cards';
 import styles from './styles.module.css';
@@ -19,6 +20,33 @@ function SettingRow({title, description, children}: {title: string; description?
       </span>
       {children}
     </label>
+  );
+}
+
+/** A choice between named options. */
+function SelectSetting({
+  title,
+  description,
+  value,
+  options,
+  onChange,
+}: {
+  title: string;
+  description?: string;
+  value: string;
+  options: readonly {id: string; label: string}[];
+  onChange: (value: string) => void;
+}) {
+  return (
+    <SettingRow title={title} description={description}>
+      <select className={styles.select} value={value} onChange={(event) => onChange(event.target.value)}>
+        {options.map(({id, label}) => (
+          <option key={id} value={id}>
+            {label}
+          </option>
+        ))}
+      </select>
+    </SettingRow>
   );
 }
 
@@ -100,19 +128,25 @@ function SettingsForm() {
 
   return (
     <>
-      <SettingRow title="Memorized deck" description={stack.description}>
-        <select className={styles.select} value={stack.id} onChange={(event) => update({stack: event.target.value})}>
-          {STACKS.map(({id, name}) => (
-            <option key={id} value={id}>
-              {name}
-            </option>
-          ))}
-        </select>
-      </SettingRow>
+      <SelectSetting
+        title="Memorized deck"
+        description={stack.description}
+        value={stack.id}
+        options={STACKS.map(({id, name}) => ({id, label: name}))}
+        onChange={(id) => update({stack: id})}
+      />
       <div className={clsx(styles.details, styles.deckPreview)} aria-label={`First cards of ${stack.name}`}>
         <CardGrid positions={[1, 2, 3, 4]} renderCard={(position) => <PlayingCard position={position} />} />
         <span aria-hidden>…</span>
       </div>
+
+      <SelectSetting
+        title="Answer style"
+        description="Type the card or number, or pick one of four cards."
+        value={settings.answerStyle}
+        options={INPUT_STYLES}
+        onChange={(id) => isInputStyle(id) && update({answerStyle: id})}
+      />
 
       <ToggleSetting
         title="Limit cards"
@@ -183,6 +217,7 @@ export default function SettingsNavbarItem({mobile = false}: {mobile?: boolean})
             </button>
           </header>
           <SettingsForm key={openings} />
+          <small className={styles.note}>Changing a setting during a game starts a new round.</small>
           <button type="submit" className="button button--primary button--block">
             Done
           </button>

@@ -1,10 +1,10 @@
 import clsx from 'clsx';
 import Layout from '@theme/Layout';
 import Heading from '@theme/Heading';
-import {INPUT_STYLES, makeQuestion, MENU_MODES, playUrl, questionTargets, type GameMode} from '@site/src/game/modes';
+import Link from '@docusaurus/Link';
+import {makeQuestion, MENU_MODES, playUrl, questionTargets, type GameMode} from '@site/src/game/modes';
 import {STACK_SIZE} from '@site/src/lib/positions';
 import {DEFAULT_STACK} from '@site/src/lib/stacks';
-import OptionGroup from '@site/src/components/OptionGroup';
 import Prompt from '@site/src/components/Prompt';
 import styles from './page.module.css';
 
@@ -28,11 +28,9 @@ function ModeCard({mode}: {mode: GameMode}) {
           {mode.title}
         </Heading>
         <p>{mode.description}</p>
-        <OptionGroup
-          block
-          label={`Start ${mode.title}`}
-          options={INPUT_STYLES.map((style) => ({key: style.id, label: style.label, to: playUrl(mode.id, style.id)}))}
-        />
+        <Link className="button button--primary button--sm button--block" to={playUrl(mode.id)}>
+          Play
+        </Link>
       </div>
     </section>
   );
@@ -44,7 +42,7 @@ export default function Home() {
       <main className="container margin-vert--md">
         <header className={styles.header}>
           <Heading as="h1">Mnemonica Trainer</Heading>
-          <p className={styles.subtitle}>Choose a game mode and how you want to answer.</p>
+          <p className={styles.subtitle}>Choose a game mode. Deck, answer style, card limit and timer are in the settings.</p>
         </header>
 
         <div className={styles.modes}>

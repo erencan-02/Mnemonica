@@ -16,12 +16,12 @@ styled after the Mnemonica pages on [motlin.com](https://github.com/motlin/motli
 | **Survival** | The first card of the deck, then each next one in order (moves on by itself) | The next card, until the first mistake |
 | **Position Grid** ("Grid" in the top bar) | All 52 positions face down in the 4 × 13 grid | Click to flip any card (study mode) |
 
-Every quiz mode can be played with either answer style:
+Every quiz mode can be played with either answer style, chosen in the settings:
 
-- **Type answer**: type a card code or a number. Card codes are lenient: `QH`, `qh`, `Q♥`, `10S`, `TS`, `1D`/`AD` all work.
-- **Multiple choice**: pick one of four cards drawn as cards (keys `1`–`4`, `Enter` for next).
+- **Multiple choice** (default): pick one of four cards drawn as cards (keys `1`–`4`, `Enter` for next).
   Wrong options are chosen to be plausible: neighbouring cards in the stack, the other three
   cards of the same rank, or cards just outside the grid neighbourhood.
+- **Type answer**: type a card code or a number. Card codes are lenient: `QH`, `qh`, `Q♥`, `10S`, `TS`, `1D`/`AD` all work.
 
 A round asks every position in random order (Survival: in stack order) and ends with a review of
 the cards you missed. One dot per question shows your progress. The **Stack** page shows the full
@@ -29,13 +29,15 @@ the cards you missed. One dot per question shows your progress. The **Stack** pa
 
 ## Settings
 
-The gear in the top bar opens the settings, saved in the browser:
+The gear in the top bar opens the settings, saved in the browser. Changing a setting during a game
+starts a new round.
 
 - **Memorized deck**: Mnemonica (default), Aronson, Si Stebbins or Eight Kings.
+- **Answer style**: multiple choice (default) or type answer.
 - **Limit cards**: practise only positions 1–N to learn the deck step by step. Questions, wrong
   options and the grid neighbourhood all stay within 1–N.
-- **Timer**: seconds per question. A question not answered in time counts as wrong and the next
-  one starts (in Survival, the game ends).
+- **Timer**: seconds per question. In the last 3 seconds the question blinks red. A question not
+  answered in time counts as wrong and the next one starts (in Survival, the game ends).
 
 ## Development
 
@@ -71,8 +73,7 @@ src/
     Prompt/       the visual cue for a question
     Answer/       TypedAnswer and ChoiceAnswer (same props, swappable)
     Quiz/         round UI: progress dots, timer, feedback, summary
-    OptionGroup/  button-group links for mode / answer style
-    Settings/     navbar gear + settings dialog (reusable toggle and number controls)
+    Settings/     navbar gear + settings dialog (reusable select, toggle and number controls)
   pages/          index (mode picker), play, position-grid, stack
   theme/          swizzled NavbarItem/ComponentTypes registering the `custom-settings` navbar item
 ```

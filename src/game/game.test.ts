@@ -98,7 +98,13 @@ describe('settings', () => {
     });
   });
 
-  it('defaults to Mnemonica, no limit and no timer', () => {
+  it('stores the answer style', () => {
+    expect(parseSettings('{"answerStyle":"type"}').answerStyle).toBe('type');
+    expect(parseSettings('{"answerStyle":"shout"}').answerStyle).toBe('choice');
+  });
+
+  it('defaults to Mnemonica, multiple choice, no limit and no timer', () => {
+    expect(DEFAULT_SETTINGS.answerStyle).toBe('choice');
     expect(selectedStack(DEFAULT_SETTINGS)).toBe(MNEMONICA);
     expect(maxPosition(DEFAULT_SETTINGS)).toBe(STACK_SIZE);
     expect(timeLimit(DEFAULT_SETTINGS)).toBeNull();

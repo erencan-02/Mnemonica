@@ -69,6 +69,24 @@
   font-weight: bold;
 }
 
+/* Timer about to run out: the question blinks red. */
+.hurry {
+  color: var(--ifm-color-danger);
+  animation: blink 0.6s ease-in-out infinite;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hurry {
+    animation: none;
+  }
+}
+
 .feedback {
   display: flex;
   flex-direction: column;

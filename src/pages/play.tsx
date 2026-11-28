@@ -2,20 +2,18 @@ import Layout from '@theme/Layout';
 import Heading from '@theme/Heading';
 import BrowserOnly from '@docusaurus/BrowserOnly';
 import {useLocation} from '@docusaurus/router';
-import {DEFAULT_MODE, findInputStyle, findMode, INPUT_STYLES, playUrl} from '@site/src/game/modes';
+import {DEFAULT_MODE, findMode} from '@site/src/game/modes';
 import {useSettings} from '@site/src/game/useSettings';
 import {STACK_SIZE} from '@site/src/lib/positions';
 import {DEFAULT_STACK} from '@site/src/lib/stacks';
-import OptionGroup from '@site/src/components/OptionGroup';
 import Quiz from '@site/src/components/Quiz';
 import styles from './page.module.css';
 
-/** Mode and answer style come from the URL (?mode=…&answer=…) so every setup is linkable. */
+/** The mode comes from the URL (?mode=…) so every mode is linkable; everything else from the settings. */
 function Play() {
-  const params = new URLSearchParams(useLocation().search);
-  const mode = findMode(params.get('mode')) ?? DEFAULT_MODE;
-  const style = findInputStyle(params.get('answer'))?.id ?? INPUT_STYLES[0].id;
-  const {stack, maxPosition, timeLimit} = useSettings();
+  const mode = findMode(new URLSearchParams(useLocation().search).get('mode')) ?? DEFAULT_MODE;
+  const {settings, stack, maxPosition, timeLimit} = useSettings();
+  const style = settings.answerStyle;
 
   return (
     <>
@@ -35,16 +33,10 @@ function Play() {
               </span>
             ))}
         </p>
-        <div className={styles.options}>
-          <OptionGroup
-            label="Answer style"
-            options={INPUT_STYLES.map((s) => ({key: s.id, label: s.label, to: playUrl(mode.id, s.id), active: s.id === style}))}
-          />
-        </div>
       </header>
-      {/* Switching the answer style or timer keeps the round; switching the deck or card limit starts a new one. */}
+      {/* Any change to the settings starts a new round. */}
       <Quiz
-        key={`${mode.id}-${stack.id}-${maxPosition}`}
+        key={`${mode.id}-${stack.id}-${maxPosition}-${style}-${timeLimit}`}
         mode={mode}
         style={style}
         round={{stack, limit: maxPosition}}

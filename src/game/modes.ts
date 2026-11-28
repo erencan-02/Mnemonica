@@ -197,9 +197,9 @@ export const INPUT_STYLES: readonly {id: InputStyle; label: string}[] = [
   {id: 'choice', label: 'Multiple choice'},
 ];
 
-export const findInputStyle = (id: string | null | undefined) => INPUT_STYLES.find((style) => style.id === id);
+export const isInputStyle = (value: unknown): value is InputStyle => INPUT_STYLES.some((style) => style.id === value);
 
-export const playUrl = (mode: ModeId, style: InputStyle) => `/play?mode=${mode}&answer=${style}`;
+export const playUrl = (mode: ModeId) => `/play?mode=${mode}`;
 
 /** The study page with the whole stack face down (src/pages/position-grid.tsx, "Grid" in the navbar). */
 export const POSITION_GRID = {

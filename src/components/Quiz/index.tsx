@@ -161,6 +161,8 @@ export default function Quiz({mode, style, round, timeLimit}: QuizProps) {
 
   const Answer = ANSWER_COMPONENTS[style];
   const previous = quiz.results[quiz.index - 1];
+  /** The last seconds of an unanswered question. */
+  const hurry = secondsLeft !== null && secondsLeft <= 3 && !result;
   return (
     <div className={styles.quiz}>
       <div className={styles.status}>
@@ -168,7 +170,7 @@ export default function Quiz({mode, style, round, timeLimit}: QuizProps) {
           Question {quiz.index + 1} of {quiz.total}
         </span>
         {secondsLeft !== null && (
-          <span className={clsx(styles.timer, secondsLeft <= 3 && !result && styles.urgent)} role="timer" aria-label="Seconds left">
+          <span className={clsx(styles.timer, hurry && styles.urgent)} role="timer" aria-label="Seconds left">
             <FiClock aria-hidden /> {secondsLeft}s
           </span>
         )}
@@ -177,7 +179,7 @@ export default function Quiz({mode, style, round, timeLimit}: QuizProps) {
       <ProgressDots total={quiz.total} index={quiz.index} results={quiz.results} />
 
       <Prompt mode={mode} question={question} revealed={!!result} />
-      <p className={styles.question}>{mode.question(question.target)}</p>
+      <p className={clsx(styles.question, hurry && styles.hurry)}>{mode.question(question.target)}</p>
       {/* Keyed by question so typed text and hints reset. */}
       <Answer key={quiz.index} kind={mode.answer} choices={question.choices} result={result} onAnswer={quiz.answer} />
 

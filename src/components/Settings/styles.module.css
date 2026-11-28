@@ -69,6 +69,10 @@
   color: var(--ifm-color-emphasis-700);
 }
 
+.panel small.note {
+  text-align: center;
+}
+
 .panel small.error {
   color: var(--ifm-color-danger);
 }
