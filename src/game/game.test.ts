@@ -5,7 +5,7 @@ import {
   ANSWERS,
   buildQuestions,
   distanceOf,
-  keepAnswersInPlace,
+  keepChoicesInPlace,
   makeQuestion,
   MODES,
   questionTargets,
@@ -276,24 +276,18 @@ describe('speed run', () => {
   });
 });
 
-describe('steady answer slots in in-order modes', () => {
+describe('steady choice slots in in-order modes', () => {
   const question = (target: number, choices: number[]): Question => ({target, context: [target - 1], choices});
 
-  it('moves an answer that was already offered into the same slot, swapping with what was there', () => {
-    const kept = keepAnswersInPlace([question(2, [9, 3, 2, 5]), question(3, [3, 7, 8, 4])]);
-    expect(kept[0].choices).toEqual([9, 3, 2, 5]);
-    expect(kept[1].choices).toEqual([7, 3, 8, 4]); // 3 stays in slot 2, 7 takes its old slot
+  it('keeps every repeated choice in its slot and fills the rest with the new ones, in order', () => {
+    const kept = keepChoicesInPlace([question(2, [9, 3, 2, 4]), question(3, [3, 7, 4, 8])]);
+    expect(kept[0].choices).toEqual([9, 3, 2, 4]);
+    expect(kept[1].choices).toEqual([7, 3, 8, 4]); // 3 and 4 stay put, 7 and 8 fill the gaps
   });
 
-  it('leaves questions alone when their answer was not offered before', () => {
+  it('leaves a question alone when nothing repeats', () => {
     const questions = [question(2, [9, 2, 6, 5]), question(3, [3, 7, 8, 4])];
-    expect(keepAnswersInPlace(questions)).toEqual(questions);
-  });
-
-  it('only pins the answer: other repeated cards may move', () => {
-    const kept = keepAnswersInPlace([question(2, [4, 3, 2, 5]), question(3, [5, 4, 3, 6])]);
-    expect(kept[1].choices[1]).toBe(3);
-    expect(kept[1].choices).toEqual([5, 3, 4, 6]);
+    expect(keepChoicesInPlace(questions)).toEqual(questions);
   });
 
   it.each(['survival', 'speed-run'])('holds for every %s round, whatever the shuffle', (id) => {
@@ -306,10 +300,19 @@ describe('steady answer slots in in-order modes', () => {
         expect(q.choices).toHaveLength(4);
         expect(new Set(q.choices).size).toBe(4);
         expect(q.choices).toContain(q.target);
-        const slot = i > 0 ? questions[i - 1].choices.indexOf(q.target) : -1;
-        if (slot >= 0) expect(q.choices[slot]).toBe(q.target);
+        if (i === 0) return;
+        // Every card offered in both questions sits in the same slot, the answer included.
+        questions[i - 1].choices.forEach((card, slot) => {
+          if (q.choices.includes(card)) expect(q.choices[slot]).toBe(card);
+        });
       });
     }
+  });
+
+  it('keeps the same cards as the question would have had, only reordered', () => {
+    const plain = [question(2, [9, 3, 2, 4]), question(3, [3, 7, 4, 8])];
+    const kept = keepChoicesInPlace(plain);
+    kept.forEach((q, i) => expect([...q.choices].sort()).toEqual([...plain[i].choices].sort()));
   });
 
   it('does not apply to shuffled modes', () => {

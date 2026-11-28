@@ -54,8 +54,8 @@ export type PromptKind = 'position' | 'card' | 'window' | 'ahead';
 /** How a round runs. By default: shuffled, each answer confirmed with "Next", played to the end, untimed. */
 export interface Pace {
   /**
-   * Ask in stack order (from the first card of the range) instead of shuffled. An answer that was
-   * already among the previous question's choices keeps its place (see `keepAnswersInPlace`).
+   * Ask in stack order (from the first card of the range) instead of shuffled. Choices that were
+   * already offered in the previous question keep their places (see `keepChoicesInPlace`).
    */
   inOrder?: boolean;
   /** Move on as soon as an answer is given. */
@@ -221,32 +221,27 @@ export interface Question extends Facts {
 }
 
 /**
- * For questions asked one after another: when a question's answer was already one of the previous
- * question's choices, it moves into the same slot, so it does not jump between questions. Only the
- * answer is pinned; the choice it displaces takes the answer's old slot.
+ * For questions asked one after another: every choice that was already offered in the previous
+ * question stays in its slot, answer or not, so nothing jumps between questions and a card staying
+ * put says nothing about the answer. New choices fill the remaining slots in their shuffled order.
  */
-export function keepAnswersInPlace(questions: readonly Question[]): Question[] {
+export function keepChoicesInPlace(questions: readonly Question[]): Question[] {
   const kept: Question[] = [];
   for (const question of questions) {
-    const slot = kept.length > 0 ? kept[kept.length - 1].choices.indexOf(question.target) : -1;
-    const from = question.choices.indexOf(question.target);
-    if (slot < 0 || slot >= question.choices.length || slot === from) {
-      kept.push(question);
-      continue;
-    }
-    const choices = [...question.choices];
-    [choices[slot], choices[from]] = [choices[from], choices[slot]];
-    kept.push({...question, choices});
+    const previous = kept.at(-1)?.choices ?? [];
+    const slots = question.choices.map((_, slot) => (question.choices.includes(previous[slot]) ? previous[slot] : undefined));
+    const newcomers = question.choices.filter((choice) => !slots.includes(choice));
+    kept.push({...question, choices: slots.map((choice) => choice ?? newcomers.shift()!)});
   }
   return kept;
 }
 
-/** All questions of a round: shuffled, or in stack order with steady answer slots (see `Pace.inOrder`). */
+/** All questions of a round: shuffled, or in stack order with steady choice slots (see `Pace.inOrder`). */
 export function buildQuestions(mode: GameMode, round: Round, random: () => number = Math.random): Question[] {
   if (!mode.pace?.inOrder) {
     return shuffle(questionTargets(mode, round.range), random).map((target) => makeQuestion(mode, target, round, random));
   }
-  return keepAnswersInPlace(questionTargets(mode, round.range).map((target) => makeQuestion(mode, target, round, random)));
+  return keepChoicesInPlace(questionTargets(mode, round.range).map((target) => makeQuestion(mode, target, round, random)));
 }
 
 /**
