@@ -19,6 +19,10 @@ export interface Settings {
   /** Give up to `timerSeconds` per question; unanswered questions count as wrong. */
   timerEnabled: boolean;
   timerSeconds: number;
+  /** Tones for right and wrong answers and the timer's last seconds. */
+  sound: boolean;
+  /** The same cues as vibrations, where the device supports it. */
+  vibration: boolean;
 }
 
 const isBoolean = (value: unknown): value is boolean => typeof value === 'boolean';
@@ -35,6 +39,8 @@ const FIELDS: {[K in keyof Settings]: {fallback: Settings[K]; valid: (value: unk
   limit: {fallback: 10, valid: isPositionValue},
   timerEnabled: {fallback: false, valid: isBoolean},
   timerSeconds: {fallback: 10, valid: isIntegerIn(TIMER_RANGE.min, TIMER_RANGE.max)},
+  sound: {fallback: false, valid: isBoolean},
+  vibration: {fallback: false, valid: isBoolean},
 };
 
 const KEYS = Object.keys(FIELDS) as (keyof Settings)[];

@@ -9,6 +9,7 @@ import {ANSWERS, type GameMode, type InputStyle, type Round} from '@site/src/gam
 import {PENALTY_SECONDS, runTime, useQuiz, type Result} from '@site/src/game/quiz';
 import {recordKey} from '@site/src/game/records';
 import {useCountdown} from '@site/src/game/useCountdown';
+import {useCues} from '@site/src/game/useCues';
 import {useNow} from '@site/src/game/useNow';
 import {useRecords} from '@site/src/game/useStored';
 import {ANSWER_COMPONENTS} from '@site/src/components/Answer';
@@ -207,6 +208,18 @@ export default function Quiz({mode, style, round, timeLimit}: QuizProps) {
   const {question, result} = quiz;
   const asking = !!question && !result;
   const secondsLeft = useCountdown(timeLimit, asking, quiz.index, quiz.timeout);
+  /** The last seconds of an unanswered question. */
+  const hurry = secondsLeft !== null && secondsLeft <= 3 && asking;
+
+  // Sound and vibration: right or wrong for each new result, a tick per second when time is short.
+  const cue = useCues();
+  const lastResult = quiz.results[quiz.results.length - 1];
+  useEffect(() => {
+    if (lastResult) cue(lastResult.correct ? 'correct' : 'wrong');
+  }, [lastResult, cue]);
+  useEffect(() => {
+    if (hurry && secondsLeft > 0) cue('tick');
+  }, [hurry, secondsLeft, cue]);
 
   if (quiz.total === 0) {
     return <p className={clsx('alert alert--warning', styles.quiz)}>This mode needs more cards. Widen the card range in the settings.</p>;
@@ -217,8 +230,6 @@ export default function Quiz({mode, style, round, timeLimit}: QuizProps) {
 
   const Answer = ANSWER_COMPONENTS[style];
   const previous = quiz.results[quiz.index - 1];
-  /** The last seconds of an unanswered question. */
-  const hurry = secondsLeft !== null && secondsLeft <= 3 && !result;
   return (
     <div className={styles.quiz}>
       <div className={styles.status}>

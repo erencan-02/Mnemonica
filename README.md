@@ -41,6 +41,9 @@ starts a new round.
   within the range.
 - **Timer**: seconds per question. In the last 3 seconds the question blinks red. A question not
   answered in time counts as wrong and the next one starts (in Survival, the game ends).
+- **Sound** and **Vibration** (off by default): a chime for right answers, a buzz for wrong ones or
+  timeouts, and a tick in each of the timer's last 3 seconds, so you can practise without reading
+  the feedback. Vibration works on phones that support it.
 
 ## Development
 
@@ -63,6 +66,7 @@ motlin.com) and its Infima CSS components; no server needed.
 src/
   lib/          framework-free domain logic
     cards.ts      card codes, names, lenient parsing
+    cues.ts       sound (Web Audio) and vibration cues, defined as a table
     positions.ts  positions 1–52, ranges, neighbourhoods, number parsing (independent of the deck)
     stacks.ts     memorized decks: Stack model, defineStack / listed / cyclic helpers, STACKS
     random.ts     shuffling and multiple-choice generation

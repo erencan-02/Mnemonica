@@ -8,6 +8,7 @@ import {TIMER_RANGE} from '@site/src/game/settings';
 import {INPUT_STYLES, isInputStyle} from '@site/src/game/modes';
 import {useSettings} from '@site/src/game/useSettings';
 import {CardGrid, PlayingCard} from '@site/src/components/Cards';
+import {playCue} from '@site/src/lib/cues';
 import styles from './styles.module.css';
 
 /** A titled setting with its control on the right. */
@@ -62,7 +63,7 @@ function ToggleSetting({
   description: string;
   checked: boolean;
   onChange: (checked: boolean) => void;
-  children: ReactNode;
+  children?: ReactNode;
 }) {
   return (
     <>
@@ -76,7 +77,7 @@ function ToggleSetting({
           onChange={(event) => onChange(event.target.checked)}
         />
       </SettingRow>
-      {checked && <div className={styles.details}>{children}</div>}
+      {checked && children && <div className={styles.details}>{children}</div>}
     </>
   );
 }
@@ -191,6 +192,27 @@ function SettingsForm() {
           hint={`${settings.timerSeconds} seconds to answer each question.`}
         />
       </ToggleSetting>
+
+      <ToggleSetting
+        title="Sound"
+        description="A tone for right and wrong answers, and a tick in the timer's last 3 seconds."
+        checked={settings.sound}
+        onChange={(sound) => {
+          update({sound});
+          // Switching on plays a sample (and unlocks audio, which browsers allow only after a click).
+          if (sound) playCue('correct', {sound, vibration: false});
+        }}
+      />
+
+      <ToggleSetting
+        title="Vibration"
+        description="The same cues as short vibrations, on phones that support it."
+        checked={settings.vibration}
+        onChange={(vibration) => {
+          update({vibration});
+          if (vibration) playCue('correct', {sound: false, vibration});
+        }}
+      />
     </>
   );
 }

@@ -153,6 +153,11 @@ describe('settings', () => {
     expect(timeLimit(DEFAULT_SETTINGS)).toBeNull();
   });
 
+  it('keeps sound and vibration off by default', () => {
+    expect(DEFAULT_SETTINGS).toMatchObject({sound: false, vibration: false});
+    expect(parseSettings('{"sound":true,"vibration":"yes"}')).toMatchObject({sound: true, vibration: false});
+  });
+
   it('applies the range, deck and timer only as configured', () => {
     expect(practiceRange({...DEFAULT_SETTINGS, start: 27, limit: 40})).toEqual(FULL_RANGE);
     expect(practiceRange({...DEFAULT_SETTINGS, limitEnabled: true, limit: 10})).toEqual(upTo(10));
