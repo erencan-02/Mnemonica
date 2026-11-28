@@ -1,7 +1,7 @@
 import clsx from 'clsx';
 import Link from '@docusaurus/Link';
 import Heading from '@theme/Heading';
-import {ANSWERS, describeAnswer, type GameMode, type InputStyle} from '@site/src/game/modes';
+import {ANSWERS, type GameMode, type InputStyle} from '@site/src/game/modes';
 import {useQuiz, type Result} from '@site/src/game/quiz';
 import {ANSWER_COMPONENTS} from '@site/src/components/Answer';
 import {CardGrid} from '@site/src/components/Cards';
@@ -35,7 +35,7 @@ function Feedback({mode, result, onNext}: {mode: GameMode; result: Result; onNex
     <>
       <div className={clsx('alert', result.correct ? 'alert--success' : 'alert--danger', styles.alert)} role="status">
         {result.correct ? 'Correct! ' : `Not quite, you answered ${ANSWERS[mode.answer].format(result.given)}. `}
-        {describeAnswer(result.target)}.
+        {mode.explain(result.target)}.
       </div>
       <button type="button" className="button button--primary" onClick={onNext} autoFocus>
         Next →
@@ -44,7 +44,25 @@ function Feedback({mode, result, onNext}: {mode: GameMode; result: Result; onNex
   );
 }
 
-function Summary({results, onRestart}: {results: Result[]; onRestart: () => void}) {
+/** The missed questions: labeled cards, or answered prompts for modes that hide positions. */
+function Review({mode, limit, missed}: {mode: GameMode; limit: number; missed: number[]}) {
+  if (!mode.hidePositions) return <CardGrid positions={missed} />;
+  return (
+    <div className={styles.prompts}>
+      {missed.map((target) => (
+        <Prompt
+          key={target}
+          mode={mode}
+          // Fixed "random" value: the review must render the same on every render.
+          question={{target, context: mode.context?.(target, limit, () => 0) ?? []}}
+          revealed
+        />
+      ))}
+    </div>
+  );
+}
+
+function Summary({mode, limit, results, onRestart}: {mode: GameMode; limit: number; results: Result[]; onRestart: () => void}) {
   const correct = countCorrect(results);
   const missed = results.filter((result) => !result.correct).map((result) => result.target).sort((a, b) => a - b);
 
@@ -66,18 +84,21 @@ function Summary({results, onRestart}: {results: Result[]; onRestart: () => void
       {missed.length > 0 && (
         <section className={styles.review}>
           <Heading as="h3">Review the ones you missed</Heading>
-          <CardGrid positions={missed} />
+          <Review mode={mode} limit={limit} missed={missed} />
         </section>
       )}
     </div>
   );
 }
 
-/** One round over positions 1..limit in random order. */
+/** One round over the mode's positions within 1..limit, in random order. */
 export default function Quiz({mode, style, limit}: {mode: GameMode; style: InputStyle; limit: number}) {
   const quiz = useQuiz(mode, limit);
   const {question} = quiz;
-  if (!question) return <Summary results={quiz.results} onRestart={quiz.restart} />;
+  if (quiz.total === 0) {
+    return <p className={clsx('alert alert--warning', styles.quiz)}>This mode needs at least 2 cards. Raise the card limit in the settings.</p>;
+  }
+  if (!question) return <Summary mode={mode} limit={limit} results={quiz.results} onRestart={quiz.restart} />;
 
   const Answer = ANSWER_COMPONENTS[style];
   return (

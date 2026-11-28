@@ -59,10 +59,6 @@ const config: Config = {
         {type: 'custom-settings', position: 'right'},
       ],
     },
-    footer: {
-      style: 'light',
-      copyright: 'Card images: public-domain SVG playing cards. Built with Docusaurus.',
-    },
   } satisfies Preset.ThemeConfig,
 };
 

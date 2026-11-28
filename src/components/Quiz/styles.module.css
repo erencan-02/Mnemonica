@@ -86,3 +86,11 @@
   --card-width: min(90px, 20vw);
   margin-top: 1rem;
 }
+
+.prompts {
+  --prompt-scale: 0.5;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1.5rem;
+}

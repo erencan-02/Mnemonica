@@ -1,6 +1,6 @@
 import {describe, expect, it} from 'vitest';
 import {POSITIONS, positionsUpTo, STACK_SIZE} from '@site/src/lib/stack';
-import {ANSWERS, describeAnswer, makeQuestion, MODES} from './modes';
+import {ANSWERS, makeQuestion, MODES, questionTargets} from './modes';
 import {initQuiz, quizReducer} from './quiz';
 import {DEFAULT_SETTINGS, maxPosition, parseSettings} from './settings';
 
@@ -10,15 +10,17 @@ describe('answers', () => {
     expect(ANSWERS.card.parse('nonsense')).toBeNull();
     expect(ANSWERS.position.parse('11')).toBe(11);
     expect(ANSWERS.card.format(11)).toBe('Q♥');
-    expect(describeAnswer(11)).toBe('Position 11 is Q♥');
   });
 });
+
+const mode = (id: string) => MODES.find((m) => m.id === id)!;
 
 const LIMITS = [1, 2, 4, 5, 10, STACK_SIZE];
 
 describe.each(MODES.map((mode) => [mode.id, mode] as const))('mode %s', (_, mode) => {
-  it.each(LIMITS)('builds valid questions for every position up to %i', (limit) => {
-    for (const target of positionsUpTo(limit)) {
+  it.each(LIMITS)('builds valid questions for every position it asks up to %i', (limit) => {
+    for (const target of questionTargets(mode, limit)) {
+      expect(target).toBeLessThanOrEqual(limit);
       const {context, choices} = makeQuestion(mode, target, limit);
       expect(choices).toHaveLength(4);
       expect(new Set(choices).size).toBe(4);
@@ -33,7 +35,7 @@ describe.each(MODES.map((mode) => [mode.id, mode] as const))('mode %s', (_, mode
 });
 
 describe('grid mode', () => {
-  const grid = MODES.find((mode) => mode.id === 'grid')!;
+  const grid = mode('grid');
 
   it('shows the target at a random place in a window of 4 neighbours', () => {
     const offsets = new Set(
@@ -46,6 +48,28 @@ describe('grid mode', () => {
     expect(makeQuestion(grid, 1, STACK_SIZE).context).toEqual([1, 2, 3, 4]);
     expect(makeQuestion(grid, 52, STACK_SIZE).context).toEqual([49, 50, 51, 52]);
     expect(makeQuestion(grid, 10, 10).context).toEqual([7, 8, 9, 10]);
+  });
+});
+
+describe('next card mode', () => {
+  const next = mode('next-card');
+
+  it('asks every card in range except the first, which has no predecessor', () => {
+    expect(questionTargets(next, 10)).toEqual(positionsUpTo(10).slice(1));
+    expect(questionTargets(next, 1)).toEqual([]);
+  });
+
+  it('shows the previous card and never offers it as an answer', () => {
+    for (const target of questionTargets(next, STACK_SIZE)) {
+      const {context, choices} = makeQuestion(next, target, STACK_SIZE);
+      expect(context).toEqual([target - 1]);
+      expect(choices).not.toContain(target - 1);
+    }
+  });
+
+  it('explains the answer without positions', () => {
+    expect(next.explain(11)).toBe('2♠ is followed by Q♥');
+    expect(next.question(11)).not.toMatch(/\d/);
   });
 });
 

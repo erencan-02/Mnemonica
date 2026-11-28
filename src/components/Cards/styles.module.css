@@ -62,3 +62,38 @@
   justify-content: center;
   gap: 0.75rem;
 }
+
+.flip {
+  display: block;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+  perspective: 800px;
+}
+
+.flip:focus-visible {
+  outline: 3px solid var(--ifm-color-primary);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+.flipInner {
+  display: grid;
+  transform-style: preserve-3d;
+  transition: transform 0.5s;
+}
+
+.flipInner.flipped {
+  transform: rotateY(180deg);
+}
+
+/* Both faces share one grid cell, so the button keeps the card's size. */
+.flipFace {
+  grid-area: 1 / 1;
+  backface-visibility: hidden;
+}
+
+.flipBack {
+  transform: rotateY(180deg);
+}

@@ -1,4 +1,4 @@
-import type {ReactNode} from 'react';
+import {Fragment, type ReactNode} from 'react';
 import clsx from 'clsx';
 import useBaseUrl from '@docusaurus/useBaseUrl';
 import {cardName} from '@site/src/lib/cards';
@@ -67,12 +67,46 @@ export function LabeledCard({position, hidden = false}: {position: number; hidde
   );
 }
 
-/** Labeled cards laid out 4 per row: one row of the study grid, or the whole stack. */
-export function CardGrid({positions, hidden}: {positions: readonly number[]; hidden?: number}) {
+/** Card back with its position that flips over to the card face when clicked. */
+export function FlipCard({position, flipped, onFlip}: {position: number; flipped: boolean; onFlip: () => void}) {
+  return (
+    <button
+      type="button"
+      className={styles.flip}
+      onClick={onFlip}
+      aria-pressed={flipped}
+      aria-label={flipped ? cardName(cardAt(position)) : `Reveal position ${position}`}>
+      <span className={clsx(styles.flipInner, flipped && styles.flipped)} aria-hidden>
+        <span className={styles.flipFace}>
+          <NumberCard position={position} />
+        </span>
+        <span className={clsx(styles.flipFace, styles.flipBack)}>
+          <PlayingCard position={position} />
+        </span>
+      </span>
+    </button>
+  );
+}
+
+const defaultCard = (hidden?: number) => (position: number) => <LabeledCard position={position} hidden={position === hidden} />;
+
+/**
+ * Cards laid out 4 per row, as in the study grid: one row, a neighbourhood or the whole stack.
+ * Renders labeled cards (with `hidden` greyed out) unless `renderCard` says otherwise.
+ */
+export function CardGrid({
+  positions,
+  hidden,
+  renderCard = defaultCard(hidden),
+}: {
+  positions: readonly number[];
+  hidden?: number;
+  renderCard?: (position: number) => ReactNode;
+}) {
   return (
     <div className={styles.grid}>
       {positions.map((position) => (
-        <LabeledCard key={position} position={position} hidden={position === hidden} />
+        <Fragment key={position}>{renderCard(position)}</Fragment>
       ))}
     </div>
   );

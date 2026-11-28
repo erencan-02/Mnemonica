@@ -1,7 +1,6 @@
 import {useMemo, useReducer} from 'react';
-import {positionsUpTo} from '@site/src/lib/stack';
 import {shuffle} from '@site/src/lib/random';
-import {makeQuestion, type GameMode, type Question} from './modes';
+import {makeQuestion, questionTargets, type GameMode, type Question} from './modes';
 
 export interface Result {
   target: number;
@@ -40,9 +39,9 @@ export function quizReducer(state: QuizState, action: QuizAction): QuizState {
   }
 }
 
-/** Quiz session for one mode over positions 1..limit: question order, choices, scoring. */
+/** Quiz session for one mode when practising positions 1..limit: question order, choices, scoring. */
 export function useQuiz(mode: GameMode, limit: number) {
-  const [state, dispatch] = useReducer(quizReducer, limit, (max) => initQuiz(positionsUpTo(max)));
+  const [state, dispatch] = useReducer(quizReducer, undefined, () => initQuiz(questionTargets(mode, limit)));
   const target = state.order[state.index];
 
   const question: Question | undefined = useMemo(

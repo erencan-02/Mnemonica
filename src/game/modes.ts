@@ -47,16 +47,32 @@ export const ANSWERS: Record<AnswerKind, AnswerSpec> = {
   },
 };
 
-export type ModeId = 'number-to-card' | 'card-to-number' | 'grid';
+export type ModeId = 'number-to-card' | 'card-to-number' | 'grid' | 'next-card';
+
+/**
+ * How a question is shown:
+ * - `position`: a card back with the target's position
+ * - `card`: the target's card face
+ * - `window`: the `context` cards in a row, the target greyed out
+ * - `next`: the card before the target, an arrow, and a greyed-out card
+ */
+export type PromptKind = 'position' | 'card' | 'window' | 'next';
 
 export interface GameMode {
   id: ModeId;
   title: string;
   description: string;
+  prompt: PromptKind;
   answer: AnswerKind;
   question: (target: number) => string;
+  /** The fact the player should learn, shown after answering: "Position 11 is Q♥". */
+  explain: (target: number) => string;
+  /** Never show stack positions (the mode is about card order only). */
+  hidePositions?: boolean;
+  /** Positions asked when practising 1..limit. Defaults to all of them. */
+  targets?: (limit: number) => number[];
   /**
-   * Positions shown face up around the target in the prompt (grid mode), within 1..limit.
+   * Positions shown face up in the prompt, within 1..limit.
    * Being visible, they are never offered as wrong answers.
    */
   context?: (target: number, limit: number, random: () => number) => number[];
@@ -69,13 +85,20 @@ const around = (target: number, deltas: number[]) => deltas.map((delta) => targe
 const sameRank = (target: number) =>
   MNEMONICA.filter((card) => card[0] === cardAt(target)[0]).map(positionOf);
 
+const symbolAt = (position: number) => cardSymbol(cardAt(position));
+
+/** "Position 11 is Q♥" */
+const positionFact = (target: number) => `Position ${target} is ${symbolAt(target)}`;
+
 export const MODES: readonly GameMode[] = [
   {
     id: 'number-to-card',
     title: 'Number → Card',
     description: 'See a position and name the card that sits there.',
+    prompt: 'position',
     answer: 'card',
     question: (target) => `Which card is at position ${target}?`,
+    explain: positionFact,
     // Neighbouring cards in the stack are the classic mix-ups.
     distractors: (target) => around(target, [-1, 1, -GRID_COLUMNS, GRID_COLUMNS]),
   },
@@ -83,8 +106,10 @@ export const MODES: readonly GameMode[] = [
     id: 'card-to-number',
     title: 'Card → Number',
     description: 'See a card and recall its position in the stack.',
+    prompt: 'card',
     answer: 'position',
     question: () => 'At which position is this card?',
+    explain: positionFact,
     // The other three cards of the same rank: symmetric, so the answer cannot be guessed from the numbers.
     distractors: sameRank,
   },
@@ -92,13 +117,33 @@ export const MODES: readonly GameMode[] = [
     id: 'grid',
     title: 'Grid',
     description: 'See four neighbouring cards of the stack, one greyed out, and pick the missing card.',
+    prompt: 'window',
     answer: 'card',
     question: (target) => `Which card is missing at position ${target}?`,
+    explain: positionFact,
     context: (target, limit, random) => neighbourhood(target, limit, GRID_COLUMNS, random),
     // The cards just outside the visible window, and the same grid column one row up and down.
     distractors: (target, context) => [context[0] - 1, context[context.length - 1] + 1, ...around(target, [-GRID_COLUMNS, GRID_COLUMNS])],
   },
+  {
+    id: 'next-card',
+    title: 'Next Card',
+    description: 'See a card and name the card that follows it in the stack.',
+    prompt: 'next',
+    answer: 'card',
+    hidePositions: true,
+    question: () => 'Which card comes next?',
+    explain: (target) => `${symbolAt(target - 1)} is followed by ${symbolAt(target)}`,
+    // The first card has no predecessor, so it is never the answer.
+    targets: (limit) => positionsUpTo(limit).slice(1),
+    context: (target) => [target - 1],
+    // Skipping a card, or naming the card before the shown one.
+    distractors: (target) => around(target, [1, 2, -2]),
+  },
 ];
+
+/** Positions a round of `mode` asks when practising 1..limit. */
+export const questionTargets = (mode: GameMode, limit: number) => mode.targets?.(limit) ?? positionsUpTo(limit);
 
 export interface Question {
   target: number;
@@ -139,5 +184,9 @@ export const findInputStyle = (id: string | null | undefined) => INPUT_STYLES.fi
 
 export const playUrl = (mode: ModeId, style: InputStyle) => `/play?mode=${mode}&answer=${style}`;
 
-/** "Position 11 is Q♥" */
-export const describeAnswer = (target: number) => `Position ${target} is ${cardSymbol(cardAt(target))}`;
+/** The study page with the whole stack face down, listed next to the quiz modes. */
+export const POSITION_GRID = {
+  title: 'Position Grid',
+  description: 'All 52 positions in the 4 × 13 grid. Click a number to reveal the card at that position.',
+  path: '/position-grid',
+};

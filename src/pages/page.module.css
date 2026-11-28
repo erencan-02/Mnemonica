@@ -63,3 +63,7 @@
 .stack {
   --card-width: min(100px, 20vw);
 }
+
+.previewGrid {
+  --card-width: calc(min(120px, 20vw) * 0.5);
+}
