@@ -185,7 +185,9 @@ export default function Quiz({mode, style, round, timeLimit}: QuizProps) {
         {result ? (
           <Feedback mode={mode} stack={round.stack} result={result} onNext={quiz.next} last={quiz.lastQuestion} />
         ) : (
-          previous?.given === null && <Feedback mode={mode} stack={round.stack} result={previous} />
+          // Answers that moved on by themselves (timeouts, survival) are reported on the next question.
+          previous &&
+          (previous.given === null || mode.survival) && <Feedback mode={mode} stack={round.stack} result={previous} />
         )}
       </div>
     </div>

@@ -14,7 +14,7 @@ export interface QuizState {
   order: number[];
   index: number;
   results: Result[];
-  /** The first mistake ends the round (see `GameMode.survival`). */
+  /** Answers move on by themselves and the first mistake ends the round (see `GameMode.survival`). */
   survival: boolean;
 }
 
@@ -38,17 +38,21 @@ const record = (state: QuizState, given: number | null): QuizState => {
   return {...state, results: [...state.results, {target, given, correct: given === target}]};
 };
 
+/** Records the answer and moves straight on, without waiting for "next". */
+const recordAndAdvance = (state: QuizState, given: number | null): QuizState => {
+  const answered = record(state, given);
+  return {...answered, index: following(answered)};
+};
+
 export function quizReducer(state: QuizState, action: QuizAction): QuizState {
   if (state.index >= state.order.length) return action.type === 'restart' ? initQuiz(state.order, state.survival) : state;
   switch (action.type) {
     case 'answer':
-      return isAnswered(state) ? state : record(state, action.given);
-    case 'timeout': {
-      // Counts as wrong and moves straight on.
       if (isAnswered(state)) return state;
-      const timedOut = record(state, null);
-      return {...timedOut, index: following(timedOut)};
-    }
+      return state.survival ? recordAndAdvance(state, action.given) : record(state, action.given);
+    case 'timeout':
+      // Counts as wrong and moves straight on.
+      return isAnswered(state) ? state : recordAndAdvance(state, null);
     case 'next':
       return isAnswered(state) ? {...state, index: following(state)} : state;
     case 'restart':

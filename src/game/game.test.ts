@@ -153,13 +153,12 @@ describe('survival', () => {
     expect(start().order).toEqual(positionsUpTo(10).slice(1));
   });
 
-  it('continues on correct answers and ends at the first mistake', () => {
+  it('moves on by itself after correct answers and ends at the first mistake', () => {
     let state = quizReducer(start(), {type: 'answer', given: 2});
-    state = quizReducer(state, {type: 'next'});
     expect(state.index).toBe(1);
+    expect(quizReducer(state, {type: 'next'})).toBe(state); // nothing to confirm
 
     state = quizReducer(state, {type: 'answer', given: 7});
-    state = quizReducer(state, {type: 'next'});
     expect(state.index).toBe(state.order.length);
     expect(state.results.map((result) => result.correct)).toEqual([true, false]);
 

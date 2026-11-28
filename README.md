@@ -13,7 +13,7 @@ styled after the Mnemonica pages on [motlin.com](https://github.com/motlin/motli
 | **Card → Number** | A card face | Its position (1–52) |
 | **Grid** (not in the menu, open `play?mode=grid`) | Four neighbouring cards of the stack, one greyed out at a random place | The missing card |
 | **Next Card** | A random card and a greyed-out card after it (no positions shown) | The card that follows |
-| **Survival** | The first card of the deck, then each next one in order | The next card, until the first mistake |
+| **Survival** | The first card of the deck, then each next one in order (moves on by itself) | The next card, until the first mistake |
 | **Position Grid** ("Grid" in the top bar) | All 52 positions face down in the 4 × 13 grid | Click to flip any card (study mode) |
 
 Every quiz mode can be played with either answer style:
