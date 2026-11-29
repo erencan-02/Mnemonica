@@ -3,7 +3,8 @@ import type * as Preset from '@docusaurus/preset-classic';
 
 const GITHUB_USER = 'erencan-02';
 const REPO = 'Mnemonica';
-const BASE_URL = `/${REPO}/`;
+// GitHub Pages serves the site under /<repo>/; other hosts (e.g. the Capacitor mobile app) set BASE_URL=/ when building.
+const BASE_URL = process.env.BASE_URL ?? `/${REPO}/`;
 
 const config: Config = {
   title: 'Mnemonica Trainer',
