@@ -5,6 +5,8 @@ const GITHUB_USER = 'erencan-02';
 const REPO = 'Mnemonica';
 // GitHub Pages serves the site under /<repo>/; other hosts (e.g. the Capacitor mobile app) set BASE_URL=/ when building.
 const BASE_URL = process.env.BASE_URL ?? `/${REPO}/`;
+// The native app (Capacitor) builds with MNEMONICA_APP=1: it ships the files itself and needs no service worker.
+const IS_APP = Boolean(process.env.MNEMONICA_APP);
 
 const config: Config = {
   title: 'Mnemonica Trainer',
@@ -28,6 +30,29 @@ const config: Config = {
     defaultLocale: 'en',
     locales: ['en'],
   },
+
+  // Installable as an app ("Add to Home Screen" on iPhone, "Install app" on Android): works offline
+  // once launched from the home screen, and updates itself with every deploy.
+  plugins: IS_APP
+    ? []
+    : [
+        [
+          '@docusaurus/plugin-pwa',
+          {
+            // Lets pages built as <name>.html load offline too (see src/sw.js).
+            swCustom: require.resolve('./src/sw.js'),
+            pwaHead: [
+              {tagName: 'link', rel: 'manifest', href: `${BASE_URL}manifest.json`},
+              {tagName: 'meta', name: 'theme-color', content: '#ffffff'},
+              {tagName: 'meta', name: 'mobile-web-app-capable', content: 'yes'},
+              {tagName: 'meta', name: 'apple-mobile-web-app-capable', content: 'yes'},
+              {tagName: 'meta', name: 'apple-mobile-web-app-status-bar-style', content: 'default'},
+              {tagName: 'meta', name: 'apple-mobile-web-app-title', content: 'Mnemonica'},
+              {tagName: 'link', rel: 'apple-touch-icon', href: `${BASE_URL}img/pwa/apple-touch-icon.png`},
+            ],
+          },
+        ],
+      ],
 
   presets: [
     [

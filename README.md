@@ -5,6 +5,17 @@ styled after the Mnemonica pages on [motlin.com](https://github.com/motlin/motli
 
 **Live:** https://erencan-02.github.io/Mnemonica/
 
+## Install on your phone
+
+The site installs as an app, no app store needed:
+
+- **iPhone / iPad:** open the site in Safari → Share → **Add to Home Screen**.
+- **Android:** open it in Chrome → menu → **Install app** (or use the native app in `../Mnemonica Flutter`).
+
+It opens full-screen with its own icon, works offline once launched from the home screen, and
+updates itself whenever the site is deployed (via `@docusaurus/plugin-pwa`; `src/sw.js` lets pages load
+offline under their `.html` names).
+
 ## Game modes
 
 | Mode | You see | You answer |
