@@ -1,3 +1,4 @@
+import clsx from 'clsx';
 import Layout from '@theme/Layout';
 import Heading from '@theme/Heading';
 import BrowserOnly from '@docusaurus/BrowserOnly';
@@ -22,7 +23,7 @@ function Play() {
       <header className={styles.header}>
         <Heading as="h1">{mode.title}</Heading>
         <p className={styles.subtitle}>
-          {mode.description}
+          <span className={styles.description}>{mode.description}</span>
           {[
             stack !== DEFAULT_STACK && stack.name,
             !isFullRange(range) && `Cards ${range.from}–${range.to}`,
@@ -51,7 +52,7 @@ function Play() {
 export default function PlayPage() {
   return (
     <Layout title="Practice" description="Practise the Mnemonica stack">
-      <main className="container margin-vert--lg">
+      <main className={clsx('container', styles.play)}>
         {/* Questions are random, so render only in the browser. */}
         <BrowserOnly fallback={<p className={styles.header}>Loading…</p>}>{() => <Play />}</BrowserOnly>
       </main>

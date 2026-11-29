@@ -1,0 +1,8 @@
+/* The content keeps its layout size; the box clips what scaling leaves of it. */
+.box {
+  overflow: hidden;
+}
+
+.content {
+  transform-origin: top center;
+}

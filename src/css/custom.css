@@ -18,3 +18,29 @@
   --ifm-color-primary-lighter: #32d8b4;
   --ifm-color-primary-lightest: #4fddbf;
 }
+
+/*
+ * Native app feel on phones (also in the iOS/Android app and when added to the home screen):
+ * no rubber-band bounce that shows blank space above and below the page, no grey flash on tap,
+ * no double-tap zoom, and no text selection or callout menu when holding cards and buttons.
+ */
+html,
+body {
+  overscroll-behavior: none;
+}
+
+html {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  -webkit-text-size-adjust: 100%;
+}
+
+button,
+.button,
+.navbar,
+.menu,
+img {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}

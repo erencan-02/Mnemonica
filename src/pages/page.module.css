@@ -165,3 +165,34 @@
 .stack {
   --card-width: min(100px, 20vw);
 }
+
+/* Play page. On small screens the game fills the screen below the heading (FitToScreen keeps the gap below). */
+.play {
+  margin-block: 2rem;
+}
+
+@media (max-width: 600px), (max-height: 700px) {
+  .play {
+    margin-block: 0.75rem 0;
+  }
+
+  .play .header h1 {
+    font-size: 1.5rem;
+  }
+
+  .play .subtitle {
+    margin: 0;
+  }
+
+  /* The mode's description is on its menu card; on small screens the game gets the room. */
+  .play .description {
+    display: none;
+  }
+}
+
+/* Where FitToScreen applies (same query), it keeps the gap below the game itself. */
+@media (pointer: coarse), (max-width: 996px) {
+  .play {
+    margin-bottom: 0;
+  }
+}

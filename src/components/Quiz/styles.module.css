@@ -8,6 +8,12 @@
   text-align: center;
 }
 
+@media (max-width: 600px), (max-height: 700px) {
+  .quiz {
+    gap: 0.6rem;
+  }
+}
+
 .status {
   display: flex;
   justify-content: space-between;

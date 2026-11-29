@@ -62,7 +62,7 @@
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(4, auto);
+  grid-template-columns: repeat(var(--grid-columns, 4), auto);
   justify-content: center;
   gap: var(--card-gap, 0.75rem);
 }
