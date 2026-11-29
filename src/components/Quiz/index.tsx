@@ -18,6 +18,7 @@ import {useRecords, useStats} from '@site/src/game/useStored';
 import {addResult} from '@site/src/game/stats';
 import {answerComponent} from '@site/src/components/Answer';
 import {CardGrid} from '@site/src/components/Cards';
+import FitToScreen from '@site/src/components/FitToScreen';
 import Prompt from '@site/src/components/Prompt';
 import styles from './styles.module.css';
 
@@ -289,47 +290,50 @@ export default function Quiz({mode, style, round, timeLimit}: QuizProps) {
 
   const Answer = answerComponent(mode, style);
   const previous = quiz.results[quiz.index - 1];
+  // While playing, the question fills the screen without scrolling; the summary below may scroll.
   return (
-    <div className={styles.quiz}>
-      <div className={styles.status}>
-        <span>
-          Question {quiz.index + 1} of {quiz.total}
-        </span>
-        {mode.pace?.stopwatch && <Stopwatch results={quiz.results} askedAt={quiz.askedAt} running={asking} />}
-        {secondsLeft !== null && (
-          <span className={clsx(styles.timer, hurry && styles.urgent)} role="timer" aria-label="Seconds left">
-            <FiClock aria-hidden /> {secondsLeft}s
+    <FitToScreen>
+      <div className={styles.quiz}>
+        <div className={styles.status}>
+          <span>
+            Question {quiz.index + 1} of {quiz.total}
           </span>
-        )}
-        <span>{countCorrect(quiz.results)} correct</span>
-      </div>
-      <ProgressDots total={quiz.total} index={quiz.index} results={quiz.results} />
+          {mode.pace?.stopwatch && <Stopwatch results={quiz.results} askedAt={quiz.askedAt} running={asking} />}
+          {secondsLeft !== null && (
+            <span className={clsx(styles.timer, hurry && styles.urgent)} role="timer" aria-label="Seconds left">
+              <FiClock aria-hidden /> {secondsLeft}s
+            </span>
+          )}
+          <span>{countCorrect(quiz.results)} correct</span>
+        </div>
+        <ProgressDots total={quiz.total} index={quiz.index} results={quiz.results} />
 
-      <Prompt mode={mode} question={question} revealed={!!result} />
-      <p className={clsx(styles.question, hurry && styles.hurry)}>{mode.question(question, round.stack)}</p>
-      {offersHints(mode) && !result && (
-        <HintBar card={round.stack.cardAt(question.target)} used={quiz.hints} onHint={quiz.hint} />
-      )}
-      {/* Keyed by question so typed text and hints reset. */}
-      <Answer
-        key={quiz.index}
-        mode={mode}
-        question={question}
-        range={round.range}
-        result={result}
-        onAnswer={quiz.answer}
-        onNext={quiz.next}
-      />
-
-      <div className={styles.feedback}>
-        {result ? (
-          <Feedback mode={mode} stack={round.stack} result={result} onNext={quiz.next} last={quiz.lastQuestion} />
-        ) : (
-          // Answers that moved on by themselves (timeouts, auto-advancing modes) are reported on the next question.
-          previous &&
-          (previous.given === null || mode.pace?.autoAdvance) && <Feedback mode={mode} stack={round.stack} result={previous} />
+        <Prompt mode={mode} question={question} revealed={!!result} />
+        <p className={clsx(styles.question, hurry && styles.hurry)}>{mode.question(question, round.stack)}</p>
+        {offersHints(mode) && !result && (
+          <HintBar card={round.stack.cardAt(question.target)} used={quiz.hints} onHint={quiz.hint} />
         )}
+        {/* Keyed by question so typed text and hints reset. */}
+        <Answer
+          key={quiz.index}
+          mode={mode}
+          question={question}
+          range={round.range}
+          result={result}
+          onAnswer={quiz.answer}
+          onNext={quiz.next}
+        />
+
+        <div className={styles.feedback}>
+          {result ? (
+            <Feedback mode={mode} stack={round.stack} result={result} onNext={quiz.next} last={quiz.lastQuestion} />
+          ) : (
+            // Answers that moved on by themselves (timeouts, auto-advancing modes) are reported on the next question.
+            previous &&
+            (previous.given === null || mode.pace?.autoAdvance) && <Feedback mode={mode} stack={round.stack} result={previous} />
+          )}
+        </div>
       </div>
-    </div>
+    </FitToScreen>
   );
 }
